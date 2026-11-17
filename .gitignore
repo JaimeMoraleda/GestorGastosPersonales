@@ -1,18 +1,15 @@
-
 # Entorno virtual
 venv/
 .venv/
 
-# Archivos Python
+# Archivos temporales de Python
 __pycache__/
 *.py[cod]
 
-# Base de datos personal
+# Bases de datos
 data/*.db
+data/*.sqlite
+data/*.sqlite3
 
-# Configuración del editor
-.vscode/
-
-# Archivos del sistema
-.DS_Store
-Thumbs.db
+# Configuración local
+.env
