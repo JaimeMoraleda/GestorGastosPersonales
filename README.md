@@ -11,10 +11,13 @@ Aplicación desarrollada en Python para gestionar ingresos y gastos personales, 
 - **Filtros por fechas:** consulta los movimientos dentro de un periodo determinado.
 - **Informes mensuales:** muestra los ingresos, gastos, ahorro y distribución de gastos por categoría de un mes concreto.
 - **Visualización gráfica:** representa los gastos por categoría mediante gráficos.
+<<<<<<< HEAD
 - **Edición y búsqueda:** edita movimientos y filtra por tipo, categoría, fechas y texto de la descripción.
 - **Presupuestos mensuales:** crea, modifica y elimina límites de gasto por categoría y mes, y cópialos de un mes al siguiente.
 - **Seguimiento de presupuestos:** muestra cuánto llevas gastado, cuánto te queda y cuánto te has excedido, con barras de progreso (verde, ámbar al 80 % y rojo al superarlo). Al registrar un gasto, la aplicación avisa si afecta a un presupuesto.
 - **Comparación entre meses:** compara ingresos, gastos, ahorro y gasto por categoría de dos meses, con un resumen en texto y la evolución de los últimos 12 meses.
+=======
+>>>>>>> origin/main
 
 ## Tecnologías utilizadas
 
@@ -27,6 +30,7 @@ Aplicación desarrollada en Python para gestionar ingresos y gastos personales, 
 ```text
 GestorGastosPersonales/
 │
+<<<<<<< HEAD
 ├── database/            # Acceso a SQLite (db.py)
 ├── services/            # Lógica de negocio
 │   ├── validators.py        # Validación y normalización de importes, fechas y meses
@@ -44,6 +48,26 @@ GestorGastosPersonales/
 ├── main.py
 ├── requirements.txt
 └── README.md
+=======
+├── database/
+│   ├── __init__.py
+│   └── db.py
+│
+├── services/
+│   ├── __init__.py
+│   └── expense_manager.py
+│
+├── visualization/
+│   ├── __init__.py
+│   └── charts.py
+│
+├── data/
+│
+├── main.py
+├── requirements.txt
+├── README.md
+└── .gitignore
+>>>>>>> origin/main
 ```
 
 ## Instalación y ejecución
@@ -80,6 +104,7 @@ En Windows, ejecuta:
 .\venv\Scripts\python.exe main.py
 ```
 
+<<<<<<< HEAD
 ## Pruebas automatizadas
 
 Las pruebas usan una base de datos temporal, nunca tus datos reales:
@@ -88,6 +113,8 @@ Las pruebas usan una base de datos temporal, nunca tus datos reales:
 .\venv\Scripts\python.exe -m unittest discover -s . -t .
 ```
 
+=======
+>>>>>>> origin/main
 ## Base de datos
 
 La aplicación utiliza SQLite para almacenar los movimientos financieros en una base de datos local.

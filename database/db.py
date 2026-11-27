@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import re
 import sqlite3
 from datetime import datetime
@@ -6,6 +7,14 @@ from pathlib import Path
 
 # Ruta donde se guardará la base de datos.
 # (Los tests la sustituyen por una base de datos temporal.)
+=======
+
+import sqlite3
+from pathlib import Path
+
+
+# Ruta donde se guardará la base de datos
+>>>>>>> origin/main
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "data" / "expenses.db"
 
 
@@ -14,6 +23,7 @@ def connect():
     return sqlite3.connect(DATABASE_PATH)
 
 
+<<<<<<< HEAD
 def _escape_like(text):
     """Escapa los comodines de LIKE para buscar el texto literalmente."""
     return (
@@ -27,6 +37,12 @@ def initialize_database():
     """Crea las tablas si todavía no existen y normaliza datos antiguos."""
 
     Path(DATABASE_PATH).parent.mkdir(parents=True, exist_ok=True)
+=======
+def initialize_database():
+    """Crea la base de datos y la tabla si todavía no existen."""
+
+    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+>>>>>>> origin/main
 
     connection = connect()
 
@@ -44,6 +60,7 @@ def initialize_database():
             )
         """)
 
+<<<<<<< HEAD
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS budgets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -66,12 +83,15 @@ def initialize_database():
 
         _normalize_legacy_dates(cursor)
 
+=======
+>>>>>>> origin/main
         connection.commit()
 
     finally:
         connection.close()
 
 
+<<<<<<< HEAD
 def _normalize_legacy_dates(cursor):
     """Convierte fechas como 2026-1-5 a 2026-01-05 y meses 2026-1 a 2026-01.
 
@@ -117,6 +137,8 @@ def _normalize_legacy_dates(cursor):
 # MOVIMIENTOS
 # --------------------------------------------------
 
+=======
+>>>>>>> origin/main
 def add_transaction(date, transaction_type, category, description, amount):
     """Guarda un ingreso o gasto en la base de datos."""
 
@@ -133,8 +155,11 @@ def add_transaction(date, transaction_type, category, description, amount):
 
         connection.commit()
 
+<<<<<<< HEAD
         return cursor.lastrowid
 
+=======
+>>>>>>> origin/main
     finally:
         connection.close()
 
@@ -152,6 +177,7 @@ def get_transactions():
             ORDER BY date DESC, id DESC
         """)
 
+<<<<<<< HEAD
         return cursor.fetchall()
 
     finally:
@@ -172,6 +198,11 @@ def get_transaction(transaction_id):
         )
 
         return cursor.fetchone()
+=======
+        transactions = cursor.fetchall()
+
+        return transactions
+>>>>>>> origin/main
 
     finally:
         connection.close()
@@ -191,7 +222,13 @@ def get_summary():
             GROUP BY type
         """)
 
+<<<<<<< HEAD
         return cursor.fetchall()
+=======
+        summary = cursor.fetchall()
+
+        return summary
+>>>>>>> origin/main
 
     finally:
         connection.close()
@@ -213,7 +250,13 @@ def get_expenses_by_category():
             ORDER BY SUM(amount) DESC
         """)
 
+<<<<<<< HEAD
         return cursor.fetchall()
+=======
+        expenses = cursor.fetchall()
+
+        return expenses
+>>>>>>> origin/main
 
     finally:
         connection.close()
@@ -233,6 +276,10 @@ def delete_transaction(transaction_id):
         )
 
         deleted_rows = cursor.rowcount
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/main
         connection.commit()
 
         return deleted_rows
@@ -274,6 +321,10 @@ def update_transaction(
         ))
 
         updated_rows = cursor.rowcount
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/main
         connection.commit()
 
         return updated_rows
@@ -297,7 +348,13 @@ def get_transactions_by_date(start_date, end_date):
             ORDER BY date DESC, id DESC
         """, (start_date, end_date))
 
+<<<<<<< HEAD
         return cursor.fetchall()
+=======
+        transactions = cursor.fetchall()
+
+        return transactions
+>>>>>>> origin/main
 
     finally:
         connection.close()
@@ -337,9 +394,14 @@ def get_filtered_transactions(
             parameters.append(end_date)
 
         if search_text:
+<<<<<<< HEAD
             # ESCAPE evita que % y _ escritos por el usuario actúen de comodín
             query += " AND description LIKE ? ESCAPE '\\'"
             parameters.append(f"%{_escape_like(search_text)}%")
+=======
+            query += " AND description LIKE ?"
+            parameters.append(f"%{search_text}%")
+>>>>>>> origin/main
 
         query += " ORDER BY date DESC, id DESC"
 
@@ -351,6 +413,7 @@ def get_filtered_transactions(
         connection.close()
 
 
+<<<<<<< HEAD
 # --------------------------------------------------
 # CATEGORÍAS
 # --------------------------------------------------
@@ -389,6 +452,10 @@ def get_transaction_categories(transaction_type=None):
 
 def get_budget_categories():
     """Devuelve las categorías que ya tienen algún presupuesto."""
+=======
+def get_transaction_categories():
+    """Devuelve las categorías utilizadas en los movimientos."""
+>>>>>>> origin/main
 
     connection = connect()
 
@@ -397,7 +464,11 @@ def get_budget_categories():
 
         cursor.execute("""
             SELECT DISTINCT category
+<<<<<<< HEAD
             FROM budgets
+=======
+            FROM transactions
+>>>>>>> origin/main
             ORDER BY category ASC
         """)
 
@@ -405,6 +476,7 @@ def get_budget_categories():
 
     finally:
         connection.close()
+<<<<<<< HEAD
 
 
 # --------------------------------------------------
@@ -573,3 +645,5 @@ def delete_budget(budget_id):
 
     finally:
         connection.close()
+=======
+>>>>>>> origin/main
