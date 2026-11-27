@@ -1,76 +1,125 @@
-# Gestor de Gastos Personales
+# 💰 Gestor de Gastos Personales
 
-Aplicación desarrollada en Python para gestionar ingresos y gastos personales, controlar el ahorro y analizar los hábitos financieros mediante estadísticas y gráficos.
+Aplicación de escritorio desarrollada en **Python** para gestionar las finanzas personales de forma sencilla y organizada. Permite registrar ingresos y gastos, controlar presupuestos mensuales, consultar estadísticas y analizar la evolución financiera mediante gráficos.
 
-## Características principales
+El proyecto utiliza **SQLite** para almacenar los datos localmente y **Matplotlib** para representar visualmente la información financiera.
 
-- **Registro de movimientos:** permite registrar ingresos y gastos indicando categoría, descripción e importe.
-- **Historial de movimientos:** consulta todos los movimientos registrados.
-- **Balance financiero:** calcula los ingresos totales, los gastos y el ahorro acumulado.
-- **Eliminación de movimientos:** permite eliminar operaciones mediante su identificador.
-- **Filtros por fechas:** consulta los movimientos dentro de un periodo determinado.
-- **Informes mensuales:** muestra los ingresos, gastos, ahorro y distribución de gastos por categoría de un mes concreto.
-- **Visualización gráfica:** representa los gastos por categoría mediante gráficos.
-<<<<<<< HEAD
-- **Edición y búsqueda:** edita movimientos y filtra por tipo, categoría, fechas y texto de la descripción.
-- **Presupuestos mensuales:** crea, modifica y elimina límites de gasto por categoría y mes, y cópialos de un mes al siguiente.
-- **Seguimiento de presupuestos:** muestra cuánto llevas gastado, cuánto te queda y cuánto te has excedido, con barras de progreso (verde, ámbar al 80 % y rojo al superarlo). Al registrar un gasto, la aplicación avisa si afecta a un presupuesto.
-- **Comparación entre meses:** compara ingresos, gastos, ahorro y gasto por categoría de dos meses, con un resumen en texto y la evolución de los últimos 12 meses.
-=======
->>>>>>> origin/main
+---
 
-## Tecnologías utilizadas
+## ✨ Funcionalidades
 
-- Python
-- SQLite
-- Matplotlib
+### 📊 Gestión de movimientos
+- Registro de ingresos y gastos.
+- Clasificación de movimientos por categorías.
+- Consulta del historial completo de operaciones.
+- Edición y eliminación de movimientos.
+- Búsqueda y filtrado por tipo, categoría, fechas y descripción.
 
-## Estructura del proyecto
+### 💶 Control financiero
+- Cálculo automático de ingresos y gastos totales.
+- Consulta del balance y ahorro acumulado.
+- Filtrado de movimientos por periodos de tiempo.
+- Generación de informes mensuales con un resumen de la actividad financiera.
+
+### 🎯 Gestión de presupuestos
+- Creación de presupuestos mensuales por categoría.
+- Modificación y eliminación de presupuestos.
+- Copia de presupuestos entre meses.
+- Seguimiento del importe gastado, disponible y excedido.
+- Barras de progreso con indicadores visuales:
+  - 🟢 Presupuesto dentro del límite.
+  - 🟠 Aviso al alcanzar el 80 %.
+  - 🔴 Presupuesto superado.
+- Avisos al registrar gastos que afectan a los presupuestos establecidos.
+
+### 📈 Estadísticas y visualización
+- Gráficos de distribución de gastos por categoría.
+- Comparación financiera entre dos meses.
+- Análisis de ingresos, gastos y ahorro.
+- Evolución de los gastos durante los últimos 12 meses.
+- Resúmenes para facilitar la interpretación de los hábitos financieros.
+
+---
+
+## 🛠️ Tecnologías utilizadas
+
+| Tecnología | Aplicación en el proyecto |
+|---|---|
+| **Python** | Lenguaje principal de desarrollo. |
+| **Tkinter** | Desarrollo de la interfaz gráfica. |
+| **SQLite** | Almacenamiento y gestión de los datos. |
+| **Matplotlib** | Generación de gráficos y visualizaciones. |
+| **unittest** | Pruebas automatizadas del proyecto. |
+| **Git y GitHub** | Control de versiones y alojamiento del código. |
+
+---
+
+## 📁 Estructura del proyecto
 
 ```text
 GestorGastosPersonales/
 │
-<<<<<<< HEAD
-├── database/            # Acceso a SQLite (db.py)
-├── services/            # Lógica de negocio
-│   ├── validators.py        # Validación y normalización de importes, fechas y meses
-│   ├── categories.py        # Categorías y unificación de mayúsculas/minúsculas
-│   ├── expense_manager.py   # Alta y edición de movimientos
-│   ├── budget_manager.py    # Presupuestos y seguimiento (gastado / restante / exceso)
-│   ├── statistics.py        # Resúmenes y comparación mensual
-│   └── transaction_filters.py
-├── ui/                  # Ventanas (filtros, presupuestos, estadísticas)
-├── visualization/       # Gráficos con Matplotlib
-├── tests/               # Pruebas automatizadas (unittest)
-├── data/                # Base de datos local (no se sube a Git)
-├── constants.py
-├── gui.py
-├── main.py
-├── requirements.txt
-└── README.md
-=======
 ├── database/
 │   ├── __init__.py
 │   └── db.py
 │
 ├── services/
 │   ├── __init__.py
-│   └── expense_manager.py
+│   ├── budget_manager.py
+│   ├── categories.py
+│   ├── expense_manager.py
+│   ├── statistics.py
+│   ├── transaction_filters.py
+│   └── validators.py
+│
+├── ui/
+│   ├── __init__.py
+│   ├── budget_window.py
+│   ├── filters_panel.py
+│   └── statistics_window.py
 │
 ├── visualization/
 │   ├── __init__.py
-│   └── charts.py
+│   ├── charts.py
+│   └── stats_charts.py
 │
-├── data/
+├── tests/
+│   ├── __init__.py
+│   ├── base.py
+│   ├── test_budgets.py
+│   ├── test_statistics.py
+│   ├── test_transactions.py
+│   └── test_validators.py
 │
+├── data/                 # Datos locales (no incluidos en Git)
+│
+├── constants.py
+├── gui.py
 ├── main.py
 ├── requirements.txt
-├── README.md
-└── .gitignore
->>>>>>> origin/main
+├── .gitignore
+└── README.md
 ```
 
-## Instalación y ejecución
+### Organización del código
+
+El proyecto sigue una estructura modular para separar las responsabilidades:
+
+- **database:** conexión, inicialización y operaciones con SQLite.
+- **services:** lógica de negocio, gestión de movimientos, presupuestos, estadísticas y validaciones.
+- **ui:** componentes y ventanas de la interfaz gráfica.
+- **visualization:** generación de gráficos financieros.
+- **tests:** pruebas automatizadas para comprobar el funcionamiento de los distintos módulos.
+
+---
+
+## 🚀 Instalación y ejecución
+
+### Requisitos previos
+
+- Windows 10 o Windows 11.
+- Python instalado.
+- Git (opcional, para clonar el repositorio).
 
 ### 1. Clonar el repositorio
 
@@ -78,7 +127,7 @@ GestorGastosPersonales/
 git clone https://github.com/JaimeMoraleda/GestorGastosPersonales.git
 ```
 
-### 2. Acceder a la carpeta del proyecto
+### 2. Acceder al directorio
 
 ```bash
 cd GestorGastosPersonales
@@ -86,13 +135,11 @@ cd GestorGastosPersonales
 
 ### 3. Crear un entorno virtual
 
-```bash
+```powershell
 python -m venv venv
 ```
 
 ### 4. Instalar las dependencias
-
-En Windows, ejecuta:
 
 ```powershell
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -104,34 +151,73 @@ En Windows, ejecuta:
 .\venv\Scripts\python.exe main.py
 ```
 
-<<<<<<< HEAD
-## Pruebas automatizadas
+La aplicación abrirá su interfaz gráfica y, si es la primera ejecución, inicializará automáticamente la base de datos local.
 
-Las pruebas usan una base de datos temporal, nunca tus datos reales:
+---
+
+## 🧪 Pruebas automatizadas
+
+El proyecto incorpora pruebas automatizadas mediante `unittest` para comprobar diferentes partes de la aplicación:
+
+- Gestión de ingresos y gastos.
+- Creación y seguimiento de presupuestos.
+- Cálculo de estadísticas.
+- Validación de datos.
+
+Para ejecutar todas las pruebas desde la raíz del proyecto:
 
 ```powershell
 .\venv\Scripts\python.exe -m unittest discover -s . -t .
 ```
 
-=======
->>>>>>> origin/main
-## Base de datos
+Las pruebas utilizan una base de datos temporal, evitando modificar los datos financieros reales.
 
-La aplicación utiliza SQLite para almacenar los movimientos financieros en una base de datos local.
+---
 
-La base de datos se inicializa automáticamente al ejecutar la aplicación por primera vez.
+## 🗄️ Base de datos
 
-Cada movimiento almacena:
+La aplicación utiliza **SQLite** para almacenar la información financiera de forma local, sin necesidad de configurar un servidor externo.
 
-- Identificador.
-- Fecha.
-- Tipo de movimiento (ingreso o gasto).
+Los movimientos almacenan información como:
+
+- Identificador único.
+- Fecha de la operación.
+- Tipo de movimiento: ingreso o gasto.
 - Categoría.
 - Descripción.
 - Importe.
 
-## Objetivo del proyecto
+Los datos se guardan localmente y la base de datos se inicializa automáticamente al ejecutar la aplicación.
 
-Este proyecto tiene como objetivo desarrollar una aplicación práctica utilizando Python, aplicando conceptos de programación, gestión de bases de datos, organización del código mediante módulos y visualización de datos.
+Por privacidad, los archivos de bases de datos locales están excluidos del repositorio mediante `.gitignore`.
 
-Además, forma parte de mi aprendizaje y desarrollo de proyectos personales para mejorar mis habilidades de programación.
+---
+
+## 🎯 Objetivo y aprendizaje
+
+Este proyecto nace con el objetivo de desarrollar una aplicación completa de gestión financiera personal, aplicando conocimientos de ingeniería informática y buenas prácticas de programación.
+
+Durante su desarrollo se trabajan conceptos como:
+
+- Programación modular y orientación a objetos.
+- Diseño y desarrollo de interfaces gráficas.
+- Persistencia y gestión de datos con SQL.
+- Separación entre lógica de negocio e interfaz de usuario.
+- Validación de entradas y tratamiento de errores.
+- Análisis y visualización de datos.
+- Pruebas automatizadas.
+- Control de versiones con Git.
+
+El proyecto forma parte de mi portfolio personal y representa una evolución progresiva de mis conocimientos de desarrollo de software.
+
+---
+
+## 👨‍💻 Autor
+
+**Jaime Moraleda**
+
+- GitHub: [@JaimeMoraleda](https://github.com/JaimeMoraleda)
+
+---
+
+*Desarrollado con Python para facilitar el control y análisis de las finanzas personales.*
