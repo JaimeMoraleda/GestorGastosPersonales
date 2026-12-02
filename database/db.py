@@ -1,8 +1,7 @@
-import re
 import sqlite3
-from datetime import datetime
 from pathlib import Path
 
+from database.migrations import run_migrations
 
 # Ruta donde se guardará la base de datos.
 # (Los tests la sustituyen por una base de datos temporal.)
@@ -24,93 +23,17 @@ def _escape_like(text):
 
 
 def initialize_database():
-    """Crea las tablas si todavía no existen y normaliza datos antiguos."""
+    """Prepara la base de datos aplicando las migraciones pendientes."""
 
     Path(DATABASE_PATH).parent.mkdir(parents=True, exist_ok=True)
 
     connection = connect()
 
     try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS transactions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                date TEXT NOT NULL,
-                type TEXT NOT NULL,
-                category TEXT NOT NULL,
-                description TEXT,
-                amount REAL NOT NULL CHECK(amount > 0)
-            )
-        """)
-
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS budgets (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                category TEXT NOT NULL,
-                month TEXT NOT NULL,
-                amount REAL NOT NULL CHECK(amount > 0),
-                UNIQUE(category, month)
-            )
-        """)
-
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_transactions_date
-            ON transactions(date)
-        """)
-
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_transactions_type_category
-            ON transactions(type, category)
-        """)
-
-        _normalize_legacy_dates(cursor)
-
-        connection.commit()
+        run_migrations(connection, DATABASE_PATH)
 
     finally:
         connection.close()
-
-
-def _normalize_legacy_dates(cursor):
-    """Convierte fechas como 2026-1-5 a 2026-01-05 y meses 2026-1 a 2026-01.
-
-    Las comparaciones y los informes mensuales trabajan con texto ISO, así
-    que una fecha sin ceros delante quedaría fuera de los resultados.
-    """
-
-    iso_date = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-    iso_month = re.compile(r"^\d{4}-\d{2}$")
-
-    for row_id, value in cursor.execute(
-        "SELECT id, date FROM transactions"
-    ).fetchall():
-        if not iso_date.match(value):
-            try:
-                fixed = datetime.strptime(value, "%Y-%m-%d").strftime("%Y-%m-%d")
-            except ValueError:
-                continue
-            cursor.execute(
-                "UPDATE transactions SET date = ? WHERE id = ?",
-                (fixed, row_id)
-            )
-
-    for row_id, value in cursor.execute(
-        "SELECT id, month FROM budgets"
-    ).fetchall():
-        if not iso_month.match(value):
-            try:
-                fixed = datetime.strptime(value, "%Y-%m").strftime("%Y-%m")
-            except ValueError:
-                continue
-            try:
-                cursor.execute(
-                    "UPDATE budgets SET month = ? WHERE id = ?",
-                    (fixed, row_id)
-                )
-            except sqlite3.IntegrityError:
-                # Ya existe un presupuesto con la fecha normalizada
-                pass
 
 
 # --------------------------------------------------

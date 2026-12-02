@@ -13,3 +13,7 @@ data/*.sqlite3
 
 # Configuración local
 .env
+
+# Copias de seguridad y adjuntos
+data/backups/
+data/attachments/

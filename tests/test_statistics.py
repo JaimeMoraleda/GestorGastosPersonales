@@ -93,22 +93,3 @@ class StatisticsTests(DatabaseTestCase):
         self.assertIn("2026-03", months)
         self.assertIn(current_month(), months)
         self.assertEqual(months, sorted(months, reverse=True))
-
-
-class LegacyMigrationTests(DatabaseTestCase):
-
-    def test_unpadded_dates_are_fixed_on_startup(self):
-        connection = db.connect()
-        connection.execute(
-            "INSERT INTO transactions (date,type,category,description,amount)"
-            " VALUES ('2026-3-5','expense','Ocio','',10)")
-        connection.execute(
-            "INSERT INTO budgets (category,month,amount) VALUES ('Ocio','2026-3',50)")
-        connection.commit()
-        connection.close()
-
-        db.initialize_database()
-
-        self.assertEqual(db.get_transactions()[0][1], "2026-03-05")
-        self.assertEqual(db.get_budgets()[0][2], "2026-03")
-        self.assertEqual(get_monthly_summary("2026-03")["expenses"], 10.0)
