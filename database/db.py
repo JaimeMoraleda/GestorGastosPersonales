@@ -2,10 +2,21 @@ import sqlite3
 from pathlib import Path
 
 from database.migrations import run_migrations
+from utils.money_utils import to_cents
+
 
 # Ruta donde se guardará la base de datos.
 # (Los tests la sustituyen por una base de datos temporal.)
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "data" / "expenses.db"
+
+
+# Los importes se guardan en céntimos enteros (amount_cents). Estas
+# expresiones los devuelven en euros para que el resto de la aplicación
+# no cambie: la suma se hace con enteros y solo al final se divide por 100.
+TRANSACTION_COLUMNS = (
+    "id, date, type, category, description, amount_cents / 100.0 AS amount"
+)
+BUDGET_COLUMNS = "id, category, month, amount_cents / 100.0 AS amount"
 
 
 def connect():
@@ -50,9 +61,11 @@ def add_transaction(date, transaction_type, category, description, amount):
 
         cursor.execute("""
             INSERT INTO transactions
-            (date, type, category, description, amount)
+            (date, type, category, description, amount_cents)
             VALUES (?, ?, ?, ?, ?)
-        """, (date, transaction_type, category, description, amount))
+        """, (
+            date, transaction_type, category, description, to_cents(amount)
+        ))
 
         connection.commit()
 
@@ -70,8 +83,8 @@ def get_transactions():
     try:
         cursor = connection.cursor()
 
-        cursor.execute("""
-            SELECT * FROM transactions
+        cursor.execute(f"""
+            SELECT {TRANSACTION_COLUMNS} FROM transactions
             ORDER BY date DESC, id DESC
         """)
 
@@ -90,7 +103,7 @@ def get_transaction(transaction_id):
         cursor = connection.cursor()
 
         cursor.execute(
-            "SELECT * FROM transactions WHERE id = ?",
+            f"SELECT {TRANSACTION_COLUMNS} FROM transactions WHERE id = ?",
             (transaction_id,)
         )
 
@@ -109,7 +122,7 @@ def get_summary():
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT type, SUM(amount)
+            SELECT type, SUM(amount_cents) / 100.0
             FROM transactions
             GROUP BY type
         """)
@@ -129,11 +142,11 @@ def get_expenses_by_category():
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT category, SUM(amount)
+            SELECT category, SUM(amount_cents) / 100.0
             FROM transactions
             WHERE type = 'expense'
             GROUP BY category
-            ORDER BY SUM(amount) DESC
+            ORDER BY SUM(amount_cents) DESC
         """)
 
         return cursor.fetchall()
@@ -185,14 +198,14 @@ def update_transaction(
                 type = ?,
                 category = ?,
                 description = ?,
-                amount = ?
+                amount_cents = ?
             WHERE id = ?
         """, (
             transaction_date,
             transaction_type,
             category,
             description,
-            amount,
+            to_cents(amount),
             transaction_id
         ))
 
@@ -213,8 +226,8 @@ def get_transactions_by_date(start_date, end_date):
     try:
         cursor = connection.cursor()
 
-        cursor.execute("""
-            SELECT *
+        cursor.execute(f"""
+            SELECT {TRANSACTION_COLUMNS}
             FROM transactions
             WHERE date BETWEEN ? AND ?
             ORDER BY date DESC, id DESC
@@ -240,7 +253,7 @@ def get_filtered_transactions(
     try:
         cursor = connection.cursor()
 
-        query = "SELECT * FROM transactions WHERE 1=1"
+        query = f"SELECT {TRANSACTION_COLUMNS} FROM transactions WHERE 1=1"
         parameters = []
 
         if transaction_type:
@@ -343,7 +356,7 @@ def get_expenses_by_category_and_month(month):
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT category, SUM(amount)
+            SELECT category, SUM(amount_cents) / 100.0
             FROM transactions
             WHERE type = 'expense'
               AND substr(date, 1, 7) = ?
@@ -366,7 +379,7 @@ def get_monthly_totals():
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT substr(date, 1, 7) AS month, type, SUM(amount)
+            SELECT substr(date, 1, 7) AS month, type, SUM(amount_cents) / 100.0
             FROM transactions
             GROUP BY month, type
             ORDER BY month ASC
@@ -391,11 +404,11 @@ def add_budget(category, month, amount):
         cursor = connection.cursor()
 
         cursor.execute("""
-            INSERT INTO budgets (category, month, amount)
+            INSERT INTO budgets (category, month, amount_cents)
             VALUES (?, ?, ?)
             ON CONFLICT(category, month)
-            DO UPDATE SET amount = excluded.amount
-        """, (category, month, amount))
+            DO UPDATE SET amount_cents = excluded.amount_cents
+        """, (category, month, to_cents(amount)))
 
         connection.commit()
 
@@ -411,8 +424,8 @@ def get_budget(budget_id):
     try:
         cursor = connection.cursor()
 
-        cursor.execute("""
-            SELECT id, category, month, amount
+        cursor.execute(f"""
+            SELECT {BUDGET_COLUMNS}
             FROM budgets
             WHERE id = ?
         """, (budget_id,))
@@ -432,15 +445,15 @@ def get_budgets(month=None):
         cursor = connection.cursor()
 
         if month:
-            cursor.execute("""
-                SELECT id, category, month, amount
+            cursor.execute(f"""
+                SELECT {BUDGET_COLUMNS}
                 FROM budgets
                 WHERE month = ?
                 ORDER BY category ASC
             """, (month,))
         else:
-            cursor.execute("""
-                SELECT id, category, month, amount
+            cursor.execute(f"""
+                SELECT {BUDGET_COLUMNS}
                 FROM budgets
                 ORDER BY month DESC, category ASC
             """)
@@ -463,9 +476,9 @@ def update_budget(budget_id, category, month, amount):
             UPDATE budgets
             SET category = ?,
                 month = ?,
-                amount = ?
+                amount_cents = ?
             WHERE id = ?
-        """, (category, month, amount, budget_id))
+        """, (category, month, to_cents(amount), budget_id))
 
         updated_rows = cursor.rowcount
         connection.commit()

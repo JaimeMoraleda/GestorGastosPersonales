@@ -14,6 +14,7 @@ from constants import (
     MIN_YEAR,
 )
 
+from utils.money_utils import from_cents, to_cents
 
 def parse_amount(value, label="El importe"):
     """Convierte un importe a float con 2 decimales.
@@ -50,7 +51,7 @@ def parse_amount(value, label="El importe"):
     if not isfinite(amount):
         raise ValueError(f"{label} no es un número válido.")
 
-    amount = round(amount, 2)
+    amount = from_cents(to_cents(amount))
 
     if amount <= 0:
         raise ValueError(f"{label} debe ser mayor que cero.")

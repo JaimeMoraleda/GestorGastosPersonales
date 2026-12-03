@@ -109,3 +109,75 @@ class MigrationTests(DatabaseTestCase):
         self.assertNotIn("should_not_exist", tables)
         # los datos originales siguen accesibles
         self.assertEqual(db.get_transactions(), [])
+
+
+
+class CentsMigrationTests(DatabaseTestCase):
+
+    def test_real_amounts_become_integer_cents(self):
+        legacy = Path(self._tmp.name) / "legacy_amounts.db"
+        connection = sqlite3.connect(legacy)
+        connection.execute("""
+            CREATE TABLE transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT NOT NULL, type TEXT NOT NULL, category TEXT NOT NULL,
+                description TEXT, amount REAL NOT NULL CHECK(amount > 0))
+        """)
+        connection.execute("""
+            CREATE TABLE budgets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category TEXT NOT NULL, month TEXT NOT NULL,
+                amount REAL NOT NULL CHECK(amount > 0), UNIQUE(category, month))
+        """)
+        for amount in (12.5, 0.1, 10.456, 0.004, 19.99, 1234.56):
+            connection.execute(
+                "INSERT INTO transactions (date,type,category,description,amount)"
+                " VALUES ('2026-03-01','expense','Ocio','x',?)", (amount,))
+        connection.execute(
+            "INSERT INTO budgets (category,month,amount) VALUES ('Ocio','2026-03',300.5)")
+        # Se borra la última fila: su ID no debe reutilizarse tras migrar
+        connection.execute("DELETE FROM transactions WHERE id = 6")
+        connection.commit()
+        connection.close()
+
+        db.DATABASE_PATH = legacy
+        db.initialize_database()
+
+        connection = db.connect()
+        try:
+            cents = [r[0] for r in connection.execute(
+                "SELECT amount_cents FROM transactions ORDER BY id")]
+            budget_cents = connection.execute(
+                "SELECT amount_cents FROM budgets").fetchone()[0]
+        finally:
+            connection.close()
+
+        self.assertEqual(cents, [1250, 10, 1046, 1, 1999])
+        self.assertEqual(budget_cents, 30050)
+
+        # La aplicación sigue viendo euros
+        self.assertEqual(db.get_budgets()[0][3], 300.5)
+
+        # Los IDs no se reutilizan
+        new_id = db.add_transaction("2026-03-02", "expense", "Ocio", "", 5)
+        self.assertEqual(new_id, 7)
+
+        # Se hizo copia previa con los importes originales
+        copy = sqlite3.connect(list_backups(legacy)[0])
+        try:
+            self.assertEqual(
+                copy.execute("SELECT amount FROM transactions WHERE id = 3").fetchone()[0],
+                10.456)
+        finally:
+            copy.close()
+
+    def test_indexes_survive_the_rebuild(self):
+        connection = db.connect()
+        try:
+            names = {r[0] for r in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='index'")}
+        finally:
+            connection.close()
+
+        self.assertIn("idx_transactions_date", names)
+        self.assertIn("idx_transactions_type_category", names)
