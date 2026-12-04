@@ -6,14 +6,21 @@ venv/
 __pycache__/
 *.py[cod]
 
-# Bases de datos
+# Base de datos local y copias de seguridad
 data/*.db
 data/*.sqlite
 data/*.sqlite3
+data/backups/
+data/attachments/
 
 # Configuración local
 .env
 
-# Copias de seguridad y adjuntos
-data/backups/
-data/attachments/
+# Editores y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Registros
+*.log
