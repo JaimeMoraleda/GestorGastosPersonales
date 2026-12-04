@@ -4,7 +4,6 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from constants import EXPENSE
-from database.db import get_budget
 from services.budget_manager import (
     STATUS_EXCEEDED,
     STATUS_OK,
@@ -12,6 +11,7 @@ from services.budget_manager import (
     copy_budgets,
     create_budget,
     edit_budget,
+    find_budget,
     get_budget_status,
     get_budget_summary,
     remove_budget,
@@ -24,12 +24,13 @@ from services.validators import (
     parse_month,
     shift_month,
 )
+from theme import colors, typography
 
-BG = "#F3F5F9"
+BG = colors.BACKGROUND
 COLORS = {
-    STATUS_OK: "#16865B",
-    STATUS_WARNING: "#E09B32",
-    STATUS_EXCEEDED: "#D94B4B",
+    STATUS_OK: colors.SUCCESS,
+    STATUS_WARNING: colors.WARNING,
+    STATUS_EXCEEDED: colors.DANGER,
 }
 STATUS_TEXT = {
     STATUS_OK: "En orden",
@@ -71,7 +72,7 @@ class BudgetWindow:
 
         tk.Label(
             header, text="Presupuestos",
-            font=("Segoe UI", 20, "bold"), fg="#172B4D", bg=BG
+            font=typography.TITLE_WINDOW, fg=colors.TEXT_TITLE, bg=BG
         ).pack(side="left")
 
         nav = tk.Frame(header, bg=BG)
@@ -89,8 +90,8 @@ class BudgetWindow:
         self._nav_button(nav, "Hoy", self.go_to_today, width=5)
 
         self.month_title = tk.Label(
-            self.window, text="", font=("Segoe UI", 11),
-            fg="#68778D", bg=BG
+            self.window, text="", font=typography.BODY,
+            fg=colors.TEXT_MUTED, bg=BG
         )
         self.month_title.pack(anchor="w", padx=27)
 
@@ -98,7 +99,7 @@ class BudgetWindow:
 
         tk.Button(
             parent, text=text, command=command, width=width,
-            font=("Segoe UI", 9, "bold"), bg="#E3E8F0", fg="#263238",
+            font=typography.SMALL_BOLD, bg=colors.BUTTON_NEUTRAL, fg=colors.TEXT,
             relief="flat", cursor="hand2"
         ).pack(side="left", padx=2)
 
@@ -153,22 +154,22 @@ class BudgetWindow:
         cards = tk.Frame(self.tracking_tab, bg=BG)
         cards.pack(fill="x", pady=(12, 8))
 
-        self.total_budget_label = self._card(cards, "PRESUPUESTADO", "#315DA8")
-        self.total_spent_label = self._card(cards, "GASTADO", "#D94B4B")
+        self.total_budget_label = self._card(cards, "PRESUPUESTADO", colors.PRIMARY)
+        self.total_spent_label = self._card(cards, "GASTADO", colors.DANGER)
         self.total_left_title, self.total_left_label = self._card(
-            cards, "RESTANTE", "#16865B", return_title=True
+            cards, "RESTANTE", colors.SUCCESS, return_title=True
         )
 
         self.alert_label = tk.Label(
-            self.tracking_tab, text="", font=("Segoe UI", 10, "bold"),
+            self.tracking_tab, text="", font=typography.LABEL_BOLD,
             bg=BG, anchor="w", justify="left", wraplength=800
         )
         self.alert_label.pack(fill="x", padx=6, pady=(0, 6))
 
-        container = tk.Frame(self.tracking_tab, bg="white")
+        container = tk.Frame(self.tracking_tab, bg=colors.SURFACE)
         container.pack(fill="both", expand=True)
 
-        self.canvas = tk.Canvas(container, bg="white", highlightthickness=0)
+        self.canvas = tk.Canvas(container, bg=colors.SURFACE, highlightthickness=0)
         scrollbar = ttk.Scrollbar(
             container, orient="vertical", command=self.canvas.yview
         )
@@ -177,7 +178,7 @@ class BudgetWindow:
         scrollbar.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
 
-        self.rows_frame = tk.Frame(self.canvas, bg="white")
+        self.rows_frame = tk.Frame(self.canvas, bg=colors.SURFACE)
         self.rows_window = self.canvas.create_window(
             (0, 0), window=self.rows_frame, anchor="nw"
         )
@@ -198,20 +199,20 @@ class BudgetWindow:
     def _card(self, parent, title, color, return_title=False):
 
         card = tk.Frame(
-            parent, bg="white",
-            highlightbackground="#E0E5ED", highlightthickness=1
+            parent, bg=colors.SURFACE,
+            highlightbackground=colors.BORDER, highlightthickness=1
         )
         card.pack(side="left", fill="both", expand=True, padx=4)
 
         title_label = tk.Label(
-            card, text=title, font=("Segoe UI", 9, "bold"),
-            fg="#68778D", bg="white"
+            card, text=title, font=typography.SMALL_BOLD,
+            fg=colors.TEXT_MUTED, bg=colors.SURFACE
         )
         title_label.pack(anchor="w", padx=14, pady=(10, 2))
 
         value = tk.Label(
-            card, text="0.00 €", font=("Segoe UI", 17, "bold"),
-            fg=color, bg="white"
+            card, text="0.00 €", font=typography.HEADING,
+            fg=color, bg=colors.SURFACE
         )
         value.pack(anchor="w", padx=14, pady=(0, 10))
 
@@ -224,7 +225,7 @@ class BudgetWindow:
         width, height = 520, 16
         canvas = tk.Canvas(
             parent, width=width, height=height,
-            bg="#E8EDF5", highlightthickness=0
+            bg=colors.PROGRESS_TRACK, highlightthickness=0
         )
 
         filled = min(item["percent"], 100) / 100 * width
@@ -237,7 +238,7 @@ class BudgetWindow:
 
         # Marca del 80 % (umbral de aviso)
         canvas.create_line(
-            width * 0.8, 0, width * 0.8, height, fill="white"
+            width * 0.8, 0, width * 0.8, height, fill=colors.SURFACE
         )
 
         return canvas
@@ -253,8 +254,8 @@ class BudgetWindow:
             self.total_budget_label.config(text="0.00 €")
             self.total_spent_label.config(text="0.00 €")
             self.total_left_title.config(text="RESTANTE")
-            self.total_left_label.config(text="0.00 €", fg="#16865B")
-            self.alert_label.config(text="", fg="#263238")
+            self.total_left_label.config(text="0.00 €", fg=colors.SUCCESS)
+            self.alert_label.config(text="", fg=colors.TEXT)
         else:
             self.total_budget_label.config(text=f"{total['budget']:.2f} €")
             self.total_spent_label.config(text=f"{total['spent']:.2f} €")
@@ -292,7 +293,7 @@ class BudgetWindow:
                     "No hay presupuestos para este mes.\n"
                     "Créalos en la pestaña «Gestionar»."
                 ),
-                font=("Segoe UI", 11), fg="#68778D", bg="white", pady=30
+                font=typography.BODY, fg=colors.TEXT_MUTED, bg=colors.SURFACE, pady=30
             ).pack(fill="x")
 
         for item in summary["items"]:
@@ -304,7 +305,7 @@ class BudgetWindow:
                 text=(
                     f"Gastos sin presupuesto: {summary['unbudgeted_total']:.2f} €"
                 ),
-                font=("Segoe UI", 10, "bold"), fg="#263238", bg="white",
+                font=typography.LABEL_BOLD, fg=colors.TEXT, bg=colors.SURFACE,
                 anchor="w"
             ).pack(fill="x", padx=16, pady=(14, 2))
 
@@ -313,28 +314,28 @@ class BudgetWindow:
                 for name, amount in summary["unbudgeted"]
             )
             tk.Label(
-                self.rows_frame, text=detail, font=("Segoe UI", 9),
-                fg="#68778D", bg="white", anchor="w",
+                self.rows_frame, text=detail, font=typography.SMALL,
+                fg=colors.TEXT_MUTED, bg=colors.SURFACE, anchor="w",
                 justify="left", wraplength=780
             ).pack(fill="x", padx=16, pady=(0, 12))
 
     def _render_budget_row(self, item):
 
-        row = tk.Frame(self.rows_frame, bg="white")
+        row = tk.Frame(self.rows_frame, bg=colors.SURFACE)
         row.pack(fill="x", padx=16, pady=(12, 0))
 
-        top = tk.Frame(row, bg="white")
+        top = tk.Frame(row, bg=colors.SURFACE)
         top.pack(fill="x")
 
         tk.Label(
-            top, text=item["category"], font=("Segoe UI", 11, "bold"),
-            fg="#172B4D", bg="white"
+            top, text=item["category"], font=typography.BODY_BOLD,
+            fg=colors.TEXT_TITLE, bg=colors.SURFACE
         ).pack(side="left")
 
         tk.Label(
             top, text=STATUS_TEXT[item["status"]],
-            font=("Segoe UI", 9, "bold"),
-            fg=COLORS[item["status"]], bg="white"
+            font=typography.SMALL_BOLD,
+            fg=COLORS[item["status"]], bg=colors.SURFACE
         ).pack(side="right")
 
         self._draw_progress_bar(row, item).pack(fill="x", pady=(4, 2))
@@ -351,8 +352,8 @@ class BudgetWindow:
             )
 
         tk.Label(
-            row, text=detail, font=("Segoe UI", 9), fg="#68778D",
-            bg="white", anchor="w"
+            row, text=detail, font=typography.SMALL, fg=colors.TEXT_MUTED,
+            bg=colors.SURFACE, anchor="w"
         ).pack(fill="x")
 
     # --------------------------------------------------
@@ -363,24 +364,24 @@ class BudgetWindow:
 
         form = tk.LabelFrame(
             self.manage_tab, text="Datos del presupuesto",
-            font=("Segoe UI", 10, "bold"), bg=BG, fg="#172B4D",
+            font=typography.LABEL_BOLD, bg=BG, fg=colors.TEXT_TITLE,
             padx=15, pady=10
         )
         form.pack(fill="x", pady=(12, 10))
 
         tk.Label(form, text="Categoría", bg=BG,
-                 font=("Segoe UI", 10, "bold")).grid(row=0, column=0, sticky="w", padx=5)
+                 font=typography.LABEL_BOLD).grid(row=0, column=0, sticky="w", padx=5)
         self.category_combo = ttk.Combobox(form, state="readonly", width=22)
         self.category_combo.grid(row=1, column=0, padx=5, pady=(4, 6), sticky="ew")
 
         tk.Label(form, text="Límite (€)", bg=BG,
-                 font=("Segoe UI", 10, "bold")).grid(row=0, column=1, sticky="w", padx=5)
+                 font=typography.LABEL_BOLD).grid(row=0, column=1, sticky="w", padx=5)
         self.amount_entry = ttk.Entry(form, width=15)
         self.amount_entry.grid(row=1, column=1, padx=5, pady=(4, 6), sticky="ew")
 
         self.form_hint = tk.Label(
             form, text="Se creará para el mes seleccionado arriba.",
-            font=("Segoe UI", 9), fg="#68778D", bg=BG
+            font=typography.SMALL, fg=colors.TEXT_MUTED, bg=BG
         )
         self.form_hint.grid(row=2, column=0, columnspan=2, sticky="w", padx=5)
 
@@ -390,15 +391,15 @@ class BudgetWindow:
         buttons = tk.Frame(self.manage_tab, bg=BG)
         buttons.pack(fill="x", pady=(0, 10))
 
-        self._action_button(buttons, "Guardar presupuesto", self.save_budget, "#16865B")
-        self._action_button(buttons, "Eliminar seleccionado", self.delete_selected, "#D94B4B")
-        self._action_button(buttons, "Limpiar", self.clear_form, "#E3E8F0", fg="#263238")
+        self._action_button(buttons, "Guardar presupuesto", self.save_budget, colors.SUCCESS)
+        self._action_button(buttons, "Eliminar seleccionado", self.delete_selected, colors.DANGER)
+        self._action_button(buttons, "Limpiar", self.clear_form, colors.BUTTON_NEUTRAL, fg=colors.TEXT)
         self._action_button(
             buttons, "Copiar del mes anterior", self.copy_previous_month,
-            "#315DA8", side="right"
+            colors.PRIMARY, side="right"
         )
 
-        table_frame = tk.Frame(self.manage_tab, bg="white")
+        table_frame = tk.Frame(self.manage_tab, bg=colors.SURFACE)
         table_frame.pack(fill="both", expand=True)
 
         columns = ("category", "budget", "spent", "left", "status")
@@ -432,11 +433,11 @@ class BudgetWindow:
 
         self.table.bind("<<TreeviewSelect>>", self.select_budget)
 
-    def _action_button(self, parent, text, command, bg, fg="white", side="left"):
+    def _action_button(self, parent, text, command, bg, fg=colors.TEXT_ON_ACCENT, side="left"):
 
         tk.Button(
             parent, text=text, command=command,
-            font=("Segoe UI", 10, "bold"), bg=bg, fg=fg,
+            font=typography.LABEL_BOLD, bg=bg, fg=fg,
             relief="flat", padx=14, pady=8, cursor="hand2"
         ).pack(side=side, padx=(0, 8) if side == "left" else (8, 0))
 
@@ -514,7 +515,7 @@ class BudgetWindow:
 
         # Se lee de la base de datos (no de la tabla) para no perder
         # información: Tkinter convierte en número los textos como "2024".
-        budget = get_budget(int(selected[0]))
+        budget = find_budget(int(selected[0]))
 
         if budget is None:
             self.refresh()

@@ -3,11 +3,12 @@
 from matplotlib.figure import Figure
 
 from services.validators import month_label
+from theme import colors
 
-COLOR_INCOME = "#16865B"
-COLOR_EXPENSE = "#D94B4B"
-COLOR_SAVINGS = "#315DA8"
-COLOR_REFERENCE = "#9AA8BD"
+COLOR_INCOME = colors.SUCCESS
+COLOR_EXPENSE = colors.DANGER
+COLOR_SAVINGS = colors.PRIMARY
+COLOR_REFERENCE = colors.CHART_REFERENCE
 
 
 def _empty(ax, title, message):
@@ -62,7 +63,7 @@ def build_comparison_figure(comparison, series):
                  marker="o", color=COLOR_EXPENSE, label="Gastos")
         ax2.plot(labels, [m["savings"] for m in series],
                  marker="o", linestyle="--", color=COLOR_SAVINGS, label="Ahorro")
-        ax2.axhline(0, color="#CBD3DF", linewidth=0.8)
+        ax2.axhline(0, color=colors.GRID_LINE, linewidth=0.8)
         ax2.set_ylabel("Importe (€)")
         ax2.set_title(f"Evolución de los últimos {len(series)} meses",
                       fontweight="bold")

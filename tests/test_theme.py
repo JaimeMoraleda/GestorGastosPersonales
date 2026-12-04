@@ -7,7 +7,7 @@ from theme import colors, typography
 ROOT = Path(__file__).resolve().parent.parent
 
 # Archivos de interfaz que no pueden escribir colores ni fuentes a mano
-UI_FILES = [ROOT / "gui.py"] + sorted(
+UI_FILES = sorted(
     list((ROOT / "ui").rglob("*.py")) + list((ROOT / "visualization").rglob("*.py"))
 )
 

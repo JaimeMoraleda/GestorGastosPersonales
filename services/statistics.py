@@ -1,6 +1,12 @@
 """Estadísticas financieras y comparación entre meses."""
 
-from database.db import get_expenses_by_category_and_month, get_monthly_totals
+from database.db import (
+    get_expenses_by_category,
+    get_expenses_by_category_and_month,
+    get_monthly_totals,
+    get_transactions,
+)
+from utils.money_utils import from_cents, to_cents
 from services.validators import (
     current_month,
     month_label,
@@ -208,3 +214,45 @@ def get_available_months():
     months.add(current_month())
 
     return sorted(months, reverse=True)
+
+
+
+def summarize_transactions(transactions):
+    """Totales de una lista de movimientos (filas de la base de datos).
+
+    Suma en céntimos enteros, así que el resultado es exacto.
+    """
+
+    income_cents = 0
+    expense_cents = 0
+
+    for transaction in transactions:
+        cents = to_cents(transaction[5])
+
+        if transaction[2] == "income":
+            income_cents += cents
+        else:
+            expense_cents += cents
+
+    return {
+        "income": from_cents(income_cents),
+        "expenses": from_cents(expense_cents),
+        "balance": from_cents(income_cents - expense_cents),
+    }
+
+
+def get_overview_data():
+    """Datos globales para la ventana de gráficos."""
+
+    transactions = get_transactions()
+    totals = summarize_transactions(transactions)
+
+    return {
+        "has_data": bool(transactions),
+        "expenses_by_category": [
+            (category, float(total))
+            for category, total in get_expenses_by_category()
+        ],
+        "income": totals["income"],
+        "expenses": totals["expenses"],
+    }

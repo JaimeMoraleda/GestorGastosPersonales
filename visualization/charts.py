@@ -5,15 +5,15 @@ from tkinter import messagebox
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
-from database.db import get_expenses_by_category, get_transactions
+from services.statistics import get_overview_data
+from theme import colors, typography
 
 
 def show_charts_window(parent):
 
-    expenses = get_expenses_by_category()
-    transactions = get_transactions()
+    data = get_overview_data()
 
-    if not transactions:
+    if not data["has_data"]:
         messagebox.showinfo(
             "Sin datos",
             "Todavía no hay movimientos registrados.",
@@ -22,36 +22,25 @@ def show_charts_window(parent):
         return
 
     # Datos de gastos por categoría
-    categories = [item[0] for item in expenses]
-    amounts = [float(item[1]) for item in expenses]
+    categories = [item[0] for item in data["expenses_by_category"]]
+    amounts = [item[1] for item in data["expenses_by_category"]]
 
-    # Calcular ingresos y gastos totales
-    total_income = 0
-    total_expenses = 0
-
-    for transaction in transactions:
-
-        transaction_type = transaction[2]
-        amount = float(transaction[5])
-
-        if transaction_type == "income":
-            total_income += amount
-        elif transaction_type == "expense":
-            total_expenses += amount
+    total_income = data["income"]
+    total_expenses = data["expenses"]
 
     # Crear ventana de gráficos
     window = tk.Toplevel(parent)
     window.title("Análisis financiero")
     window.geometry("1100x750")
     window.minsize(850, 600)
-    window.configure(bg="#F3F5F9")
+    window.configure(bg=colors.BACKGROUND)
 
     tk.Label(
         window,
         text="Análisis financiero",
-        font=("Segoe UI", 20, "bold"),
-        fg="#172B4D",
-        bg="#F3F5F9"
+        font=typography.TITLE_WINDOW,
+        fg=colors.TEXT_TITLE,
+        bg=colors.BACKGROUND
     ).pack(anchor="w", padx=25, pady=(20, 10))
 
     # Crear figura de Matplotlib
@@ -70,7 +59,7 @@ def show_charts_window(parent):
     # Gráfico 1: gastos por categoría
     ax1 = figure.add_subplot(grid[0, 0])
 
-    if expenses:
+    if categories:
 
         ax1.bar(categories, amounts)
 
@@ -93,7 +82,7 @@ def show_charts_window(parent):
     # Gráfico 2: distribución de gastos
     ax2 = figure.add_subplot(grid[0, 1])
 
-    if expenses and sum(amounts) > 0:
+    if categories and sum(amounts) > 0:
 
         ax2.pie(
             amounts,

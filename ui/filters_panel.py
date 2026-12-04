@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from services.transaction_filters import get_filter_categories
+from theme import colors, typography
 
 
 class FiltersPanel:
@@ -16,9 +17,9 @@ class FiltersPanel:
         self.frame = tk.LabelFrame(
             parent,
             text="Buscar y filtrar movimientos",
-            font=("Segoe UI", 10, "bold"),
-            fg="#172B4D",
-            bg="#F3F5F9",
+            font=typography.LABEL_BOLD,
+            fg=colors.TEXT_TITLE,
+            bg=colors.BACKGROUND,
             padx=12,
             pady=10
         )
@@ -31,8 +32,8 @@ class FiltersPanel:
         tk.Label(
             self.frame,
             text="Tipo",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F3F5F9"
+            font=typography.SMALL_BOLD,
+            bg=colors.BACKGROUND
         ).grid(row=0, column=0, sticky="w", padx=5)
 
         self.type_combo = ttk.Combobox(
@@ -49,8 +50,8 @@ class FiltersPanel:
         tk.Label(
             self.frame,
             text="Categoría",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F3F5F9"
+            font=typography.SMALL_BOLD,
+            bg=colors.BACKGROUND
         ).grid(row=0, column=1, sticky="w", padx=5)
 
         self.category_combo = ttk.Combobox(
@@ -67,8 +68,8 @@ class FiltersPanel:
         tk.Label(
             self.frame,
             text="Desde",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F3F5F9"
+            font=typography.SMALL_BOLD,
+            bg=colors.BACKGROUND
         ).grid(row=0, column=2, sticky="w", padx=5)
 
         self.start_date_entry = ttk.Entry(
@@ -89,8 +90,8 @@ class FiltersPanel:
         tk.Label(
             self.frame,
             text="Hasta",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F3F5F9"
+            font=typography.SMALL_BOLD,
+            bg=colors.BACKGROUND
         ).grid(row=0, column=3, sticky="w", padx=5)
 
         self.end_date_entry = ttk.Entry(
@@ -109,8 +110,8 @@ class FiltersPanel:
         tk.Label(
             self.frame,
             text="Descripción",
-            font=("Segoe UI", 9, "bold"),
-            bg="#F3F5F9"
+            font=typography.SMALL_BOLD,
+            bg=colors.BACKGROUND
         ).grid(row=0, column=4, sticky="w", padx=5)
 
         self.search_entry = ttk.Entry(
@@ -130,9 +131,9 @@ class FiltersPanel:
             self.frame,
             text="Buscar",
             command=self.apply_filters,
-            font=("Segoe UI", 9, "bold"),
-            bg="#315DA8",
-            fg="white",
+            font=typography.SMALL_BOLD,
+            bg=colors.PRIMARY,
+            fg=colors.TEXT_ON_ACCENT,
             relief="flat",
             padx=12,
             pady=7,
@@ -149,9 +150,9 @@ class FiltersPanel:
             self.frame,
             text="Limpiar",
             command=self.clear_filters,
-            font=("Segoe UI", 9, "bold"),
-            bg="#E3E8F0",
-            fg="#263238",
+            font=typography.SMALL_BOLD,
+            bg=colors.BUTTON_NEUTRAL,
+            fg=colors.TEXT,
             relief="flat",
             padx=12,
             pady=7,

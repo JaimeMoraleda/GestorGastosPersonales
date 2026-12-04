@@ -1,6 +1,11 @@
 from datetime import date
 
-from database.db import add_transaction, update_transaction
+from database.db import (
+    add_transaction,
+    delete_transaction,
+    get_transaction,
+    update_transaction,
+)
 from services.categories import resolve_category
 from services.validators import (
     clean_description,
@@ -89,3 +94,21 @@ def edit_transaction(
 
     if updated_rows == 0:
         raise ValueError("No se ha encontrado el movimiento que quieres editar.")
+
+
+
+def find_transaction(transaction_id):
+    """Devuelve un movimiento por su ID, o None si no existe."""
+
+    transaction_id = parse_id(transaction_id, "El ID del movimiento")
+
+    return get_transaction(transaction_id)
+
+
+def remove_transaction(transaction_id):
+    """Elimina un movimiento. Avisa si no existe."""
+
+    transaction_id = parse_id(transaction_id, "El ID del movimiento")
+
+    if delete_transaction(transaction_id) == 0:
+        raise ValueError("No se ha encontrado el movimiento que quieres eliminar.")

@@ -17,10 +17,11 @@ from services.validators import (
     shift_month,
 )
 from visualization.stats_charts import build_comparison_figure
+from theme import colors, typography
 
-BG = "#F3F5F9"
-GOOD = "#16865B"
-BAD = "#D94B4B"
+BG = colors.BACKGROUND
+GOOD = colors.SUCCESS
+BAD = colors.DANGER
 
 
 def _money(value):
@@ -64,7 +65,7 @@ class StatisticsWindow:
 
         tk.Label(
             self.window, text="Comparación entre meses",
-            font=("Segoe UI", 20, "bold"), fg="#172B4D", bg=BG
+            font=typography.TITLE_WINDOW, fg=colors.TEXT_TITLE, bg=BG
         ).pack(anchor="w", padx=25, pady=(18, 8))
 
         controls = tk.Frame(self.window, bg=BG)
@@ -74,7 +75,7 @@ class StatisticsWindow:
         for label, variable in (("Mes de referencia", self.month_a),
                                 ("Mes a comparar", self.month_b)):
             tk.Label(
-                controls, text=label, bg=BG, font=("Segoe UI", 10, "bold")
+                controls, text=label, bg=BG, font=typography.LABEL_BOLD
             ).pack(side="left", padx=(0, 6))
 
             combo = ttk.Combobox(
@@ -86,7 +87,7 @@ class StatisticsWindow:
 
         tk.Button(
             controls, text="Comparar", command=self.refresh,
-            font=("Segoe UI", 10, "bold"), bg="#315DA8", fg="white",
+            font=typography.LABEL_BOLD, bg=colors.PRIMARY, fg=colors.TEXT_ON_ACCENT,
             relief="flat", padx=16, pady=6, cursor="hand2"
         ).pack(side="left")
 
@@ -113,13 +114,13 @@ class StatisticsWindow:
 
         self.table.tag_configure("good", foreground=GOOD)
         self.table.tag_configure("bad", foreground=BAD)
-        self.table.tag_configure("total", font=("Segoe UI", 10, "bold"))
+        self.table.tag_configure("total", font=typography.LABEL_BOLD)
 
         self.table.pack(fill="x")
 
         self.insights_label = tk.Label(
-            self.window, text="", bg=BG, fg="#263238",
-            font=("Segoe UI", 10), justify="left", anchor="w",
+            self.window, text="", bg=BG, fg=colors.TEXT,
+            font=typography.LABEL, justify="left", anchor="w",
             wraplength=1000
         )
         self.insights_label.pack(fill="x", padx=27, pady=(8, 0))

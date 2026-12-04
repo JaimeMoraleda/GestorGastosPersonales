@@ -4,28 +4,28 @@ from tkinter import ttk, messagebox
 from datetime import date
 
 from constants import EXPENSE, INCOME
-from database.db import (
-    get_transactions,
-    get_transaction,
-    delete_transaction
-)
-
 from services.budget_manager import (
     STATUS_EXCEEDED,
     check_budget_alert,
     describe_status
 )
 from services.categories import get_categories
-from services.expense_manager import register_transaction, edit_transaction
+from services.expense_manager import (
+    edit_transaction,
+    find_transaction,
+    register_transaction,
+    remove_transaction
+)
+from services.statistics import summarize_transactions
 from services.transaction_filters import filter_transactions
 
 from visualization.charts import show_charts_window
 from ui.budget_window import BudgetWindow
 from ui.filters_panel import FiltersPanel
 from ui.statistics_window import StatisticsWindow
+from theme import colors, typography
 
-
-class ExpenseTrackerApp:
+class MainWindow:
 
     def __init__(self, root):
 
@@ -33,7 +33,7 @@ class ExpenseTrackerApp:
         self.root.title("Gestor de Gastos Personales")
         self.root.geometry("1100x700")
         self.root.minsize(850, 550)
-        self.root.configure(bg="#F3F5F9")
+        self.root.configure(bg=colors.BACKGROUND)
 
         self.current_filters = None
         self.budget_window = None
@@ -53,25 +53,25 @@ class ExpenseTrackerApp:
 
         style.configure(
             "Treeview",
-            background="white",
-            foreground="#263238",
+            background=colors.SURFACE,
+            foreground=colors.TEXT,
             rowheight=35,
-            fieldbackground="white",
-            font=("Segoe UI", 10)
+            fieldbackground=colors.SURFACE,
+            font=typography.LABEL
         )
 
         style.configure(
             "Treeview.Heading",
-            background="#E8EDF5",
-            foreground="#263238",
-            font=("Segoe UI", 10, "bold"),
+            background=colors.PROGRESS_TRACK,
+            foreground=colors.TEXT,
+            font=typography.LABEL_BOLD,
             padding=10
         )
 
         style.map(
             "Treeview",
-            background=[("selected", "#D6E4FF")],
-            foreground=[("selected", "#172B4D")]
+            background=[("selected", colors.SELECTION)],
+            foreground=[("selected", colors.TEXT_TITLE)]
         )
 
     # --------------------------------------------------
@@ -82,7 +82,7 @@ class ExpenseTrackerApp:
 
         header = tk.Frame(
             self.root,
-            bg="#172B4D",
+            bg=colors.TEXT_TITLE,
             height=110
         )
         header.pack(fill="x")
@@ -91,22 +91,22 @@ class ExpenseTrackerApp:
         tk.Label(
             header,
             text="Gestor de Gastos Personales",
-            font=("Segoe UI", 22, "bold"),
-            fg="white",
-            bg="#172B4D"
+            font=typography.TITLE_APP,
+            fg=colors.TEXT_ON_ACCENT,
+            bg=colors.TEXT_TITLE
         ).pack(anchor="w", padx=30, pady=(20, 0))
 
         tk.Label(
             header,
             text="Controla tus ingresos, gastos y ahorro",
-            font=("Segoe UI", 11),
-            fg="#C5D3E8",
-            bg="#172B4D"
+            font=typography.BODY,
+            fg=colors.TEXT_ON_DARK_MUTED,
+            bg=colors.TEXT_TITLE
         ).pack(anchor="w", padx=32)
 
         main_frame = tk.Frame(
             self.root,
-            bg="#F3F5F9",
+            bg=colors.BACKGROUND,
             padx=25,
             pady=20
         )
@@ -116,9 +116,9 @@ class ExpenseTrackerApp:
         self.summary_title = tk.Label(
             main_frame,
             text="Resumen financiero",
-            font=("Segoe UI", 17, "bold"),
-            fg="#172B4D",
-            bg="#F3F5F9"
+            font=typography.HEADING,
+            fg=colors.TEXT_TITLE,
+            bg=colors.BACKGROUND
         )
         self.summary_title.pack(anchor="w", pady=(0, 12))
 
@@ -126,61 +126,61 @@ class ExpenseTrackerApp:
 
         cards_frame = tk.Frame(
             main_frame,
-            bg="#F3F5F9"
+            bg=colors.BACKGROUND
         )
         cards_frame.pack(fill="x", pady=(0, 18))
 
         self.income_label = self.create_card(
-            cards_frame, "INGRESOS", "#16865B"
+            cards_frame, "INGRESOS", colors.SUCCESS
         )
 
         self.expense_label = self.create_card(
-            cards_frame, "GASTOS", "#D94B4B"
+            cards_frame, "GASTOS", colors.DANGER
         )
 
         self.balance_label = self.create_card(
-            cards_frame, "AHORRO", "#315DA8"
+            cards_frame, "AHORRO", colors.PRIMARY
         )
 
         # Botones principales (dos filas: movimientos y análisis)
 
-        actions_frame = tk.Frame(main_frame, bg="#F3F5F9")
+        actions_frame = tk.Frame(main_frame, bg=colors.BACKGROUND)
         actions_frame.pack(fill="x", pady=(0, 18))
 
-        movements_row = tk.Frame(actions_frame, bg="#F3F5F9")
+        movements_row = tk.Frame(actions_frame, bg=colors.BACKGROUND)
         movements_row.pack(fill="x", pady=(0, 8))
 
-        analysis_row = tk.Frame(actions_frame, bg="#F3F5F9")
+        analysis_row = tk.Frame(actions_frame, bg=colors.BACKGROUND)
         analysis_row.pack(fill="x")
 
         self.create_action_button(
             movements_row, "+ Añadir ingreso",
-            lambda: self.open_transaction_window(INCOME), "#16865B"
+            lambda: self.open_transaction_window(INCOME), colors.SUCCESS
         )
         self.create_action_button(
             movements_row, "+ Añadir gasto",
-            lambda: self.open_transaction_window(EXPENSE), "#D94B4B"
+            lambda: self.open_transaction_window(EXPENSE), colors.DANGER
         )
         self.create_action_button(
             movements_row, "Editar movimiento",
-            self.edit_selected_transaction, "#E09B32"
+            self.edit_selected_transaction, colors.WARNING
         )
         self.create_action_button(
             movements_row, "Eliminar movimiento",
-            self.delete_selected_transaction, "#D94B4B"
+            self.delete_selected_transaction, colors.DANGER
         )
 
         self.create_action_button(
             analysis_row, "Presupuestos",
-            self.open_budget_window, "#16865B"
+            self.open_budget_window, colors.SUCCESS
         )
         self.create_action_button(
             analysis_row, "Estadísticas",
-            self.open_statistics_window, "#315DA8"
+            self.open_statistics_window, colors.PRIMARY
         )
         self.create_action_button(
             analysis_row, "Ver gráficos",
-            lambda: show_charts_window(self.root), "#315DA8"
+            lambda: show_charts_window(self.root), colors.PRIMARY
         )
 
         # Panel de búsqueda y filtros
@@ -201,14 +201,14 @@ class ExpenseTrackerApp:
         tk.Label(
             main_frame,
             text="Últimos movimientos",
-            font=("Segoe UI", 17, "bold"),
-            fg="#172B4D",
-            bg="#F3F5F9"
+            font=typography.HEADING,
+            fg=colors.TEXT_TITLE,
+            bg=colors.BACKGROUND
         ).pack(anchor="w", pady=(0, 12))
 
         table_frame = tk.Frame(
             main_frame,
-            bg="white"
+            bg=colors.SURFACE
         )
         table_frame.pack(fill="both", expand=True)
 
@@ -271,7 +271,7 @@ class ExpenseTrackerApp:
 
         buttons_frame = tk.Frame(
             main_frame,
-            bg="#F3F5F9"
+            bg=colors.BACKGROUND
         )
         buttons_frame.pack(fill="x", pady=(15, 0))
 
@@ -279,9 +279,9 @@ class ExpenseTrackerApp:
             buttons_frame,
             text="Actualizar datos",
             command=self.refresh_data,
-            font=("Segoe UI", 10, "bold"),
-            bg="#315DA8",
-            fg="white",
+            font=typography.LABEL_BOLD,
+            bg=colors.PRIMARY,
+            fg=colors.TEXT_ON_ACCENT,
             relief="flat",
             padx=20,
             pady=10,
@@ -292,9 +292,9 @@ class ExpenseTrackerApp:
             buttons_frame,
             text="Salir",
             command=self.root.destroy,
-            font=("Segoe UI", 10, "bold"),
-            bg="#E3E8F0",
-            fg="#263238",
+            font=typography.LABEL_BOLD,
+            bg=colors.BUTTON_NEUTRAL,
+            fg=colors.TEXT,
             relief="flat",
             padx=20,
             pady=10,
@@ -307,9 +307,9 @@ class ExpenseTrackerApp:
             parent,
             text=text,
             command=command,
-            font=("Segoe UI", 10, "bold"),
+            font=typography.LABEL_BOLD,
             bg=color,
-            fg="white",
+            fg=colors.TEXT_ON_ACCENT,
             relief="flat",
             padx=16,
             pady=11,
@@ -324,8 +324,8 @@ class ExpenseTrackerApp:
 
         card = tk.Frame(
             parent,
-            bg="white",
-            highlightbackground="#E0E5ED",
+            bg=colors.SURFACE,
+            highlightbackground=colors.BORDER,
             highlightthickness=1
         )
 
@@ -339,17 +339,17 @@ class ExpenseTrackerApp:
         tk.Label(
             card,
             text=title,
-            font=("Segoe UI", 10, "bold"),
-            fg="#68778D",
-            bg="white"
+            font=typography.LABEL_BOLD,
+            fg=colors.TEXT_MUTED,
+            bg=colors.SURFACE
         ).pack(anchor="w", padx=18, pady=(15, 5))
 
         value_label = tk.Label(
             card,
             text="0.00 €",
-            font=("Segoe UI", 20, "bold"),
+            font=typography.TITLE_WINDOW,
             fg=color,
-            bg="white"
+            bg=colors.SURFACE
         )
 
         value_label.pack(anchor="w", padx=18, pady=(0, 15))
@@ -372,7 +372,7 @@ class ExpenseTrackerApp:
 
         window.geometry("430x430")
         window.resizable(False, False)
-        window.configure(bg="#F3F5F9")
+        window.configure(bg=colors.BACKGROUND)
         window.transient(self.root)
         window.grab_set()
 
@@ -383,37 +383,37 @@ class ExpenseTrackerApp:
         )
 
         color = (
-            "#16865B"
+            colors.SUCCESS
             if transaction_type == "income"
-            else "#D94B4B"
+            else colors.DANGER
         )
 
         tk.Label(
             window,
             text=title,
-            font=("Segoe UI", 19, "bold"),
+            font=typography.TITLE_WINDOW,
             fg=color,
-            bg="#F3F5F9"
+            bg=colors.BACKGROUND
         ).pack(pady=(20, 15))
 
-        form_frame = tk.Frame(window, bg="#F3F5F9")
+        form_frame = tk.Frame(window, bg=colors.BACKGROUND)
         form_frame.pack(fill="both", padx=35)
 
         tk.Label(
             form_frame,
             text="Importe (€)",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
-        amount_entry = ttk.Entry(form_frame, font=("Segoe UI", 11))
+        amount_entry = ttk.Entry(form_frame, font=typography.BODY)
         amount_entry.pack(fill="x", pady=(5, 12))
 
         tk.Label(
             form_frame,
             text="Categoría",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
         categories = get_categories(transaction_type)
@@ -422,28 +422,28 @@ class ExpenseTrackerApp:
             form_frame,
             values=categories,
             state="normal",
-            font=("Segoe UI", 11)
+            font=typography.BODY
         )
         category_combo.pack(fill="x", pady=(5, 12))
 
         tk.Label(
             form_frame,
             text="Descripción",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
-        description_entry = ttk.Entry(form_frame, font=("Segoe UI", 11))
+        description_entry = ttk.Entry(form_frame, font=typography.BODY)
         description_entry.pack(fill="x", pady=(5, 12))
 
         tk.Label(
             form_frame,
             text="Fecha (AAAA-MM-DD)",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
-        date_entry = ttk.Entry(form_frame, font=("Segoe UI", 11))
+        date_entry = ttk.Entry(form_frame, font=typography.BODY)
         date_entry.insert(0, date.today().isoformat())
         date_entry.pack(fill="x", pady=(5, 15))
 
@@ -512,9 +512,9 @@ class ExpenseTrackerApp:
             window,
             text="Guardar movimiento",
             command=save_transaction,
-            font=("Segoe UI", 11, "bold"),
+            font=typography.BODY_BOLD,
             bg=color,
-            fg="white",
+            fg=colors.TEXT_ON_ACCENT,
             relief="flat",
             padx=25,
             pady=11,
@@ -531,20 +531,14 @@ class ExpenseTrackerApp:
 
         try:
 
-            if self.current_filters is None:
-                transactions = get_transactions()
-            else:
-                transactions = filter_transactions(
-                    **self.current_filters
-                )
+            transactions = filter_transactions(
+                **(self.current_filters or {})
+            )
 
             self.filters_panel.refresh_categories()
 
             if self.budget_window_is_open():
                 self.budget_window.refresh()
-
-            total_income = 0
-            total_expenses = 0
 
             for item in self.transaction_table.get_children():
                 self.transaction_table.delete(item)
@@ -558,12 +552,9 @@ class ExpenseTrackerApp:
                 description = transaction[4] or ""
                 amount = transaction[5]
 
-                if transaction_type == "income":
-                    total_income += amount
-                    displayed_type = "Ingreso"
-                else:
-                    total_expenses += amount
-                    displayed_type = "Gasto"
+                displayed_type = (
+                    "Ingreso" if transaction_type == "income" else "Gasto"
+                )
 
                 self.transaction_table.insert(
                     "",
@@ -579,9 +570,7 @@ class ExpenseTrackerApp:
                     )
                 )
 
-            balance = round(total_income - total_expenses, 2)
-            total_income = round(total_income, 2)
-            total_expenses = round(total_expenses, 2)
+            totals = summarize_transactions(transactions)
 
             self.summary_title.config(
                 text=(
@@ -592,15 +581,15 @@ class ExpenseTrackerApp:
             )
 
             self.income_label.config(
-                text=f"{total_income:.2f} €"
+                text=f"{totals['income']:.2f} €"
             )
 
             self.expense_label.config(
-                text=f"{total_expenses:.2f} €"
+                text=f"{totals['expenses']:.2f} €"
             )
 
             self.balance_label.config(
-                text=f"{balance:.2f} €"
+                text=f"{totals['balance']:.2f} €"
             )
 
             return True
@@ -665,7 +654,7 @@ class ExpenseTrackerApp:
 
         try:
 
-            delete_transaction(transaction_id)
+            remove_transaction(transaction_id)
 
             updated = self.refresh_data()
 
@@ -703,7 +692,7 @@ class ExpenseTrackerApp:
 
         transaction_id = int(selected_item)
 
-        transaction = get_transaction(transaction_id)
+        transaction = find_transaction(transaction_id)
 
         if transaction is None:
             messagebox.showerror(
@@ -725,33 +714,33 @@ class ExpenseTrackerApp:
         window.title("Editar movimiento")
         window.geometry("430x480")
         window.resizable(False, False)
-        window.configure(bg="#F3F5F9")
+        window.configure(bg=colors.BACKGROUND)
         window.transient(self.root)
         window.grab_set()
 
         tk.Label(
             window,
             text=f"Editar movimiento #{transaction_id}",
-            font=("Segoe UI", 17, "bold"),
-            fg="#172B4D",
-            bg="#F3F5F9"
+            font=typography.HEADING,
+            fg=colors.TEXT_TITLE,
+            bg=colors.BACKGROUND
         ).pack(pady=(20, 15))
 
-        form_frame = tk.Frame(window, bg="#F3F5F9")
+        form_frame = tk.Frame(window, bg=colors.BACKGROUND)
         form_frame.pack(fill="both", padx=35)
 
         tk.Label(
             form_frame,
             text="Tipo de movimiento",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
         type_combo = ttk.Combobox(
             form_frame,
             values=["Ingreso", "Gasto"],
             state="readonly",
-            font=("Segoe UI", 11)
+            font=typography.BODY
         )
 
         type_combo.set(
@@ -762,26 +751,26 @@ class ExpenseTrackerApp:
         tk.Label(
             form_frame,
             text="Importe (€)",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
-        amount_entry = ttk.Entry(form_frame, font=("Segoe UI", 11))
+        amount_entry = ttk.Entry(form_frame, font=typography.BODY)
         amount_entry.insert(0, str(amount))
         amount_entry.pack(fill="x", pady=(5, 12))
 
         tk.Label(
             form_frame,
             text="Categoría",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
         category_entry = ttk.Combobox(
             form_frame,
             values=get_categories(transaction_type),
             state="normal",
-            font=("Segoe UI", 11)
+            font=typography.BODY
         )
         category_entry.set(category)
         category_entry.pack(fill="x", pady=(5, 12))
@@ -797,22 +786,22 @@ class ExpenseTrackerApp:
         tk.Label(
             form_frame,
             text="Descripción",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
-        description_entry = ttk.Entry(form_frame, font=("Segoe UI", 11))
+        description_entry = ttk.Entry(form_frame, font=typography.BODY)
         description_entry.insert(0, description)
         description_entry.pack(fill="x", pady=(5, 12))
 
         tk.Label(
             form_frame,
             text="Fecha (AAAA-MM-DD)",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F3F5F9"
+            font=typography.LABEL_BOLD,
+            bg=colors.BACKGROUND
         ).pack(anchor="w")
 
-        date_entry = ttk.Entry(form_frame, font=("Segoe UI", 11))
+        date_entry = ttk.Entry(form_frame, font=typography.BODY)
         date_entry.insert(0, transaction_date)
         date_entry.pack(fill="x", pady=(5, 15))
 
@@ -858,9 +847,9 @@ class ExpenseTrackerApp:
             window,
             text="Guardar cambios",
             command=save_changes,
-            font=("Segoe UI", 11, "bold"),
-            bg="#315DA8",
-            fg="white",
+            font=typography.BODY_BOLD,
+            bg=colors.PRIMARY,
+            fg=colors.TEXT_ON_ACCENT,
             relief="flat",
             padx=25,
             pady=11,

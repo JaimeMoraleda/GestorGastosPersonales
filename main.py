@@ -1,8 +1,7 @@
-
 import tkinter as tk
 
 from database.db import initialize_database
-from gui import ExpenseTrackerApp
+from ui.main_window import MainWindow
 
 
 def main():
@@ -11,7 +10,7 @@ def main():
 
     root = tk.Tk()
 
-    app = ExpenseTrackerApp(root)
+    app = MainWindow(root)
 
     root.mainloop()
 

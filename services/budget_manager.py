@@ -82,6 +82,14 @@ def create_budget(category, month, amount):
     add_budget(category, month, amount)
 
 
+def find_budget(budget_id):
+    """Devuelve un presupuesto por su ID, o None si no existe."""
+
+    budget_id = parse_id(budget_id, "El identificador del presupuesto")
+
+    return get_budget(budget_id)
+
+
 def get_monthly_budgets(month):
     """Devuelve los presupuestos de un mes concreto."""
 
