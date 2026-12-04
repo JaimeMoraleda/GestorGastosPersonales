@@ -34,3 +34,9 @@ CHART_REFERENCE = "#9AA8BD"  # serie de referencia en comparaciones
 INCOME = SUCCESS
 EXPENSE = DANGER
 SAVINGS = PRIMARY
+
+
+# --- Barra lateral
+SIDEBAR = "#172B4D"
+SIDEBAR_HOVER = "#26324A"
+SIDEBAR_TEXT = "white"

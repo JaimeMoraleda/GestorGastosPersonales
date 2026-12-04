@@ -1,0 +1,42 @@
+"""Lógica de presentación sin Tkinter (se puede probar sin abrir ventanas)."""
+
+from math import isnan
+
+STATUS_COLORS = {
+    "ok": "SUCCESS",
+    "warning": "WARNING",
+    "exceeded": "DANGER",
+}
+
+STATUS_TEXT = {
+    "ok": "En orden",
+    "warning": "Cerca del límite",
+    "exceeded": "Excedido",
+}
+
+
+def progress_fraction(percent):
+    """Porcentaje (puede superar 100) -> fracción 0..1 para una barra."""
+
+    if percent is None or isnan(percent):
+        return 0.0
+
+    return max(0.0, min(percent / 100, 1.0))
+
+
+def status_color_name(status):
+    """Nombre del color del tema para un estado de presupuesto."""
+    return STATUS_COLORS.get(status, "PRIMARY")
+
+
+def status_text(status):
+    return STATUS_TEXT.get(status, "")
+
+
+def format_amount(value):
+    """Importe como '12.34 €' (sin '-0.00 €')."""
+
+    if abs(value) < 0.005:
+        value = 0.0
+
+    return f"{value:.2f} €"

@@ -11,3 +11,6 @@ LABEL_BOLD = (FONT_FAMILY, 10, "bold")     # etiquetas y botones
 LABEL = (FONT_FAMILY, 10)
 SMALL_BOLD = (FONT_FAMILY, 9, "bold")
 SMALL = (FONT_FAMILY, 9)
+CARD_TITLE = (FONT_FAMILY, 12, "bold")     # título de una tarjeta de resumen
+CARD_VALUE = (FONT_FAMILY, 26, "bold")     # cifra grande de una tarjeta
+EMPTY_ICON = (FONT_FAMILY, 30)             # icono de los estados vacíos
