@@ -56,3 +56,12 @@ def configure_delta_tags(tree):
     tree.tag_configure("good", foreground=color("SUCCESS"))
     tree.tag_configure("bad", foreground=color("DANGER"))
     tree.tag_configure("total", font=typography.LABEL_BOLD)
+
+
+def configure_transaction_tags(tree):
+    """Los ingresos se muestran en verde; los gastos con el color normal."""
+
+    color = theme_manager.get_color
+
+    tree.tag_configure("income", foreground=color("SUCCESS"))
+    tree.tag_configure("expense", foreground=color("TEXT"))

@@ -53,7 +53,7 @@ class MainWindow(ctk.CTk):
                     self.content,
                     on_open_budgets=lambda: self.show_view("budgets"),
                 ),
-                "transactions": TransactionsView(self.content, self),
+                "transactions": TransactionsView(self.content),
                 "budgets": BudgetsView(self.content),
                 "statistics": StatisticsView(self.content),
             },

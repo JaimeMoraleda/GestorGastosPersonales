@@ -1,193 +1,102 @@
-
-import tkinter as tk
-from tkinter import ttk
+import customtkinter as ctk
 
 from services.transaction_filters import get_filter_categories
-from theme import colors, typography
+from theme import typography
+from ui.components.style import font, pair
 
 
-class FiltersPanel:
+class FiltersPanel(ctk.CTkFrame):
+    """Barra de búsqueda y filtros de movimientos.
 
-    def __init__(self, parent, on_apply, on_clear):
+    `on_apply(filtros)` recibe un diccionario con las claves que espera
+    services.transaction_filters.filter_transactions; `on_clear()` se llama
+    al limpiar.
+    """
 
-        self.parent = parent
-        self.on_apply = on_apply
-        self.on_clear = on_clear
-
-        self.frame = tk.LabelFrame(
-            parent,
-            text="Buscar y filtrar movimientos",
-            font=typography.LABEL_BOLD,
-            fg=colors.TEXT_TITLE,
-            bg=colors.BACKGROUND,
-            padx=12,
-            pady=10
+    def __init__(self, master, on_apply, on_clear):
+        super().__init__(
+            master, corner_radius=12, fg_color=pair("SURFACE"),
+            border_width=1, border_color=pair("BORDER"),
         )
 
-        self.create_widgets()
+        self._on_apply = on_apply
+        self._on_clear = on_clear
 
-    def create_widgets(self):
+        self.grid_columnconfigure((0, 1), weight=1, uniform="a")
+        self.grid_columnconfigure((2, 3), weight=1, uniform="b")
+        self.grid_columnconfigure(4, weight=2)
 
-        # Tipo de movimiento
-        tk.Label(
-            self.frame,
-            text="Tipo",
-            font=typography.SMALL_BOLD,
-            bg=colors.BACKGROUND
-        ).grid(row=0, column=0, sticky="w", padx=5)
+        self.type_box = self._combo("Tipo", 0, ["Todos", "Ingreso", "Gasto"])
+        self.category_box = self._combo("Categoría", 1, ["Todas"])
+        self.start_entry = self._entry("Desde", 2, "AAAA-MM-DD")
+        self.end_entry = self._entry("Hasta", 3, "AAAA-MM-DD")
+        self.search_entry = self._entry("Descripción", 4, "Buscar texto...")
 
-        self.type_combo = ttk.Combobox(
-            self.frame,
-            values=["Todos", "Ingreso", "Gasto"],
-            state="readonly",
-            width=12
-        )
+        buttons = ctk.CTkFrame(self, fg_color="transparent")
+        buttons.grid(row=1, column=5, padx=(4, 12), pady=(2, 12))
 
-        self.type_combo.set("Todos")
-        self.type_combo.grid(row=1, column=0, padx=5, pady=(4, 8))
+        ctk.CTkButton(
+            buttons, text="Buscar", width=84, command=self.apply_filters,
+            fg_color=pair("PRIMARY"), text_color=pair("TEXT_ON_ACCENT"),
+        ).pack(side="left", padx=2)
 
-        # Categoría
-        tk.Label(
-            self.frame,
-            text="Categoría",
-            font=typography.SMALL_BOLD,
-            bg=colors.BACKGROUND
-        ).grid(row=0, column=1, sticky="w", padx=5)
+        ctk.CTkButton(
+            buttons, text="Limpiar", width=84, command=self.clear_filters,
+            fg_color=pair("BUTTON_NEUTRAL"), text_color=pair("TEXT"),
+            hover_color=pair("BORDER"),
+        ).pack(side="left", padx=2)
 
-        self.category_combo = ttk.Combobox(
-            self.frame,
-            values=["Todas"] + get_filter_categories(),
-            state="readonly",
-            width=17
-        )
+        self.refresh_categories()
 
-        self.category_combo.set("Todas")
-        self.category_combo.grid(row=1, column=1, padx=5, pady=(4, 8))
+    def _label(self, text, column):
+        ctk.CTkLabel(
+            self, text=text, anchor="w",
+            font=font(typography.SMALL_BOLD), text_color=pair("TEXT_MUTED"),
+        ).grid(row=0, column=column, sticky="w", padx=(12, 4), pady=(10, 0))
 
-        # Fecha inicial
-        tk.Label(
-            self.frame,
-            text="Desde",
-            font=typography.SMALL_BOLD,
-            bg=colors.BACKGROUND
-        ).grid(row=0, column=2, sticky="w", padx=5)
+    def _combo(self, label, column, values):
+        self._label(label, column)
+        combo = ctk.CTkComboBox(self, values=values, state="readonly")
+        combo.grid(row=1, column=column, sticky="ew", padx=(12, 4), pady=(2, 12))
+        combo.set(values[0])
+        return combo
 
-        self.start_date_entry = ttk.Entry(
-            self.frame,
-            width=13
-        )
+    def _entry(self, label, column, placeholder):
+        self._label(label, column)
+        entry = ctk.CTkEntry(self, placeholder_text=placeholder)
+        entry.grid(row=1, column=column, sticky="ew", padx=(12, 4), pady=(2, 12))
+        entry.bind("<Return>", lambda event: self.apply_filters())
+        return entry
 
-        self.start_date_entry.grid(
-            row=1,
-            column=2,
-            padx=5,
-            pady=(4, 8)
-        )
-
-        self.start_date_entry.insert(0, "")
-
-        # Fecha final
-        tk.Label(
-            self.frame,
-            text="Hasta",
-            font=typography.SMALL_BOLD,
-            bg=colors.BACKGROUND
-        ).grid(row=0, column=3, sticky="w", padx=5)
-
-        self.end_date_entry = ttk.Entry(
-            self.frame,
-            width=13
-        )
-
-        self.end_date_entry.grid(
-            row=1,
-            column=3,
-            padx=5,
-            pady=(4, 8)
-        )
-
-        # Búsqueda por descripción
-        tk.Label(
-            self.frame,
-            text="Descripción",
-            font=typography.SMALL_BOLD,
-            bg=colors.BACKGROUND
-        ).grid(row=0, column=4, sticky="w", padx=5)
-
-        self.search_entry = ttk.Entry(
-            self.frame,
-            width=18
-        )
-
-        self.search_entry.grid(
-            row=1,
-            column=4,
-            padx=5,
-            pady=(4, 8)
-        )
-
-        # Botón aplicar
-        tk.Button(
-            self.frame,
-            text="Buscar",
-            command=self.apply_filters,
-            font=typography.SMALL_BOLD,
-            bg=colors.PRIMARY,
-            fg=colors.TEXT_ON_ACCENT,
-            relief="flat",
-            padx=12,
-            pady=7,
-            cursor="hand2"
-        ).grid(
-            row=1,
-            column=5,
-            padx=(8, 4),
-            pady=(4, 8)
-        )
-
-        # Botón limpiar
-        tk.Button(
-            self.frame,
-            text="Limpiar",
-            command=self.clear_filters,
-            font=typography.SMALL_BOLD,
-            bg=colors.BUTTON_NEUTRAL,
-            fg=colors.TEXT,
-            relief="flat",
-            padx=12,
-            pady=7,
-            cursor="hand2"
-        ).grid(
-            row=1,
-            column=6,
-            padx=4,
-            pady=(4, 8)
-        )
-
-    def apply_filters(self):
-
-        filters = {
-            "transaction_type": self.type_combo.get(),
-            "category": self.category_combo.get(),
-            "start_date": self.start_date_entry.get().strip(),
-            "end_date": self.end_date_entry.get().strip(),
-            "search_text": self.search_entry.get().strip()
+    # --------------------------------------------------------------- acciones
+    def get_filters(self):
+        return {
+            "transaction_type": self.type_box.get(),
+            "category": self.category_box.get(),
+            "start_date": self.start_entry.get().strip(),
+            "end_date": self.end_entry.get().strip(),
+            "search_text": self.search_entry.get().strip(),
         }
 
-        self.on_apply(filters)
+    def apply_filters(self):
+        self._on_apply(self.get_filters())
 
     def clear_filters(self):
+        self.type_box.set("Todos")
+        self.category_box.set("Todas")
 
-        self.type_combo.set("Todos")
-        self.category_combo.set("Todas")
-        self.start_date_entry.delete(0, tk.END)
-        self.end_date_entry.delete(0, tk.END)
-        self.search_entry.delete(0, tk.END)
+        for entry in (self.start_entry, self.end_entry, self.search_entry):
+            entry.delete(0, "end")
 
-        self.on_clear()
+        self._on_clear()
 
     def refresh_categories(self):
+        """Actualiza la lista de categorías conservando la elegida."""
 
-        categories = get_filter_categories()
+        values = ["Todas"] + get_filter_categories()
+        current = self.category_box.get()
 
-        self.category_combo["values"] = ["Todas"] + categories
+        self.category_box.configure(values=values)
+
+        if current not in values:
+            self.category_box.set("Todas")
