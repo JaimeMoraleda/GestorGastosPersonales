@@ -47,6 +47,22 @@ class FormatAmountTests(unittest.TestCase):
         self.assertEqual(logic.format_amount(-0.0), "0.00 €")
         self.assertEqual(logic.format_amount(-0.001), "0.00 €")
 
+class BudgetDetailTests(unittest.TestCase):
+
+    def test_within_budget(self):
+        item = {"spent": 90.0, "budget": 300.0, "remaining": 210.0,
+                "excess": 0.0, "percent": 30.0, "status": "ok"}
+        self.assertEqual(
+            logic.budget_detail(item),
+            "90.00 € de 300.00 €  ·  quedan 210.00 €  (30%)")
+
+    def test_exceeded(self):
+        item = {"spent": 130.0, "budget": 100.0, "remaining": 0.0,
+                "excess": 30.0, "percent": 130.0, "status": "exceeded"}
+        self.assertEqual(
+            logic.budget_detail(item),
+            "130.00 € de 100.00 €  ·  te has pasado 30.00 €  (130%)")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -40,3 +40,23 @@ def format_amount(value):
         value = 0.0
 
     return f"{value:.2f} €"
+
+
+
+def budget_detail(item):
+    """Texto bajo la barra de un presupuesto (item = estado de budget_manager)."""
+
+    spent = format_amount(item["spent"])
+    limit = format_amount(item["budget"])
+    percent = f"{item['percent']:.0f}%"
+
+    if item["status"] == "exceeded":
+        return (
+            f"{spent} de {limit}  ·  "
+            f"te has pasado {format_amount(item['excess'])}  ({percent})"
+        )
+
+    return (
+        f"{spent} de {limit}  ·  "
+        f"quedan {format_amount(item['remaining'])}  ({percent})"
+    )
