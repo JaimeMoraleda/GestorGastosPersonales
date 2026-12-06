@@ -38,14 +38,14 @@ class CreateTests(DatabaseTestCase):
         self.assertNotEqual(cm.find_category(a)["color"], cm.find_category(b)["color"])
 
     def test_invalid_names(self):
-        for bad in ("", "   ", None, 5, "x" * 41):
+        for bad in ("", "   ", None, 5, "x" * (cm.MAX_NAME_LENGTH + 1)):
             with self.subTest(name=bad):
                 with self.assertRaises(ValueError):
                     cm.create_category(bad, "expense")
         self.assertEqual(cm.list_categories(), [])
 
     def test_name_of_exactly_the_maximum_length_is_valid(self):
-        cm.create_category("x" * 40, "expense")
+        cm.create_category("x" * cm.MAX_NAME_LENGTH, "expense")
 
     def test_invalid_type_color_and_icon(self):
         with self.assertRaises(ValueError):

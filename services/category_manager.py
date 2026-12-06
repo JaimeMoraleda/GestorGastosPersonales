@@ -9,10 +9,10 @@ import re
 import sqlite3
 import unicodedata
 
-from constants import EXPENSE, INCOME
+from constants import EXPENSE, INCOME, MAX_CATEGORY_LENGTH
 from database import category_db
 
-MAX_NAME_LENGTH = 40
+MAX_NAME_LENGTH = MAX_CATEGORY_LENGTH
 MAX_ICON_LENGTH = 8
 
 # Colores intermedios: se ven bien sobre fondo claro y oscuro
