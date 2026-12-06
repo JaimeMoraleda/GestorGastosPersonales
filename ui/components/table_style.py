@@ -37,6 +37,16 @@ def apply_table_style():
         foreground=[("selected", color("TEXT_TITLE"))],
     )
 
+    
+    style.configure(
+        "Vertical.TScrollbar",
+        background=color("BORDER"),
+        troughcolor=color("SURFACE"),
+        bordercolor=color("SURFACE"),
+        lightcolor=color("BORDER"),
+        darkcolor=color("BORDER"),
+        arrowcolor=color("TEXT_MUTED"),
+    )
 
 def configure_status_tags(tree):
     """Etiquetas de color para el estado de un presupuesto."""

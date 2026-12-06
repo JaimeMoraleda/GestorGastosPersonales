@@ -8,6 +8,14 @@ STATUS_COLORS = {
     "exceeded": "DANGER",
 }
 
+# Color del TEXTO de cada estado (el ámbar de la barra es demasiado claro
+# para leerse como texto)
+STATUS_TEXT_COLORS = {
+    "ok": "SUCCESS",
+    "warning": "WARNING_TEXT",
+    "exceeded": "DANGER",
+}
+
 STATUS_TEXT = {
     "ok": "En orden",
     "warning": "Cerca del límite",
@@ -28,6 +36,9 @@ def status_color_name(status):
     """Nombre del color del tema para un estado de presupuesto."""
     return STATUS_COLORS.get(status, "PRIMARY")
 
+def status_text_color_name(status):
+    """Nombre del color del tema para escribir el estado de un presupuesto."""
+    return STATUS_TEXT_COLORS.get(status, "TEXT_MUTED")
 
 def status_text(status):
     return STATUS_TEXT.get(status, "")

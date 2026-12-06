@@ -36,6 +36,28 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(logic.status_text("exceeded"), "Excedido")
 
 
+
+class StatusTextColorTests(unittest.TestCase):
+
+    def test_text_colors_exist_in_the_theme(self):
+        for status in ("ok", "warning", "exceeded"):
+            with self.subTest(status=status):
+                self.assertIn(
+                    logic.status_text_color_name(status),
+                    theme_manager.color_names())
+
+    def test_warning_text_is_not_the_bar_color(self):
+        # el ámbar de relleno no se puede leer como texto
+        self.assertNotEqual(
+            logic.status_color_name("warning"),
+            logic.status_text_color_name("warning"))
+
+    def test_unknown_status(self):
+        self.assertEqual(logic.status_text_color_name("???"), "TEXT_MUTED")
+
+
+
+
 class FormatAmountTests(unittest.TestCase):
 
     def test_format(self):

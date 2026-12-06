@@ -24,3 +24,5 @@ Thumbs.db
 
 # Registros
 *.log
+
+data/settings.json

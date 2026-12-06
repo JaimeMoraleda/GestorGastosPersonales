@@ -1,127 +1,118 @@
-
-import tkinter as tk
-from tkinter import messagebox
+"""Gráficos de la pantalla «Gráficos»: visión general de gastos."""
 
 from matplotlib.figure import Figure
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
-from services.statistics import get_overview_data
-from theme import colors, typography
+from theme.chart_palette import get_series
+from visualization import chart_style as style
+from visualization.chart_data import (
+    group_categories,
+    has_activity,
+    short_month,
+    with_percentages,
+)
 
 
-def show_charts_window(parent):
+def build_overview_figure(data, series):
+    """Figura con el reparto de gastos, el ranking por categoría y la
+    evolución mensual.
 
-    data = get_overview_data()
+    `data` viene de services.statistics.get_overview_data y `series` de
+    get_monthly_series.
+    """
 
-    if not data["has_data"]:
-        messagebox.showinfo(
-            "Sin datos",
-            "Todavía no hay movimientos registrados.",
-            parent=parent
-        )
+    figure = Figure(figsize=(11, 7.4), dpi=100)
+    style.style_figure(figure)
+    figure.subplots_adjust(left=0.07, right=0.97, top=0.94, bottom=0.08)
+
+    grid = figure.add_gridspec(2, 2, height_ratios=[1.1, 1], hspace=0.5, wspace=0.28)
+
+    groups = group_categories(data["expenses_by_category"])
+    total = sum(amount for _, amount in groups)
+    colors = get_series(len(groups))
+
+    _donut(figure.add_subplot(grid[0, 0]), groups, total, colors)
+    _ranking(figure.add_subplot(grid[0, 1]), groups, colors)
+    _monthly(figure.add_subplot(grid[1, :]), series)
+
+    return figure
+
+
+def _donut(ax, groups, total, colors):
+
+    if not groups or total <= 0:
+        style.show_empty(ax, "Reparto de gastos", "Todavía no hay gastos registrados")
         return
 
-    # Datos de gastos por categoría
-    categories = [item[0] for item in data["expenses_by_category"]]
-    amounts = [item[1] for item in data["expenses_by_category"]]
-
-    total_income = data["income"]
-    total_expenses = data["expenses"]
-
-    # Crear ventana de gráficos
-    window = tk.Toplevel(parent)
-    window.title("Análisis financiero")
-    window.geometry("1100x750")
-    window.minsize(850, 600)
-    window.configure(bg=colors.BACKGROUND)
-
-    tk.Label(
-        window,
-        text="Análisis financiero",
-        font=typography.TITLE_WINDOW,
-        fg=colors.TEXT_TITLE,
-        bg=colors.BACKGROUND
-    ).pack(anchor="w", padx=25, pady=(20, 10))
-
-    # Crear figura de Matplotlib
-    figure = Figure(figsize=(11, 7), dpi=100)
-    figure.subplots_adjust(
-        left=0.08,
-        right=0.96,
-        top=0.91,
-        bottom=0.10,
-        hspace=0.35,
-        wspace=0.30
+    ax.set_facecolor(style.color("SURFACE"))
+    ax.pie(
+        [amount for _, amount in groups],
+        colors=colors,
+        startangle=90,
+        counterclock=False,
+        wedgeprops={"width": 0.38, "edgecolor": style.color("SURFACE"), "linewidth": 2},
     )
+    ax.set_aspect("equal")
+    style.set_title(ax, "Reparto de gastos")
 
-    grid = figure.add_gridspec(2, 2)
+    ax.text(0, 0.07, f"{total:,.0f} €".replace(",", " "), ha="center", va="center",
+            fontsize=14, fontweight="bold", color=style.color("TEXT_TITLE"))
+    ax.text(0, -0.17, "gastado en total", ha="center", va="center",
+            fontsize=9, color=style.color("TEXT_MUTED"))
 
-    # Gráfico 1: gastos por categoría
-    ax1 = figure.add_subplot(grid[0, 0])
 
-    if categories:
+def _ranking(ax, groups, colors):
 
-        ax1.bar(categories, amounts)
+    if not groups:
+        style.show_empty(ax, "Gasto por categoría", "Todavía no hay gastos registrados")
+        return
 
-        ax1.set_title("Gastos por categoría", fontweight="bold")
-        ax1.set_xlabel("Categoría")
-        ax1.set_ylabel("Importe (€)")
-        ax1.tick_params(axis="x", rotation=25)
+    items = with_percentages(groups)
 
-    else:
-        ax1.text(
-            0.5, 0.5,
-            "Todavía no hay gastos registrados",
-            ha="center",
-            va="center"
+    # La más grande arriba
+    names = [name for name, _, _ in reversed(items)]
+    amounts = [amount for _, amount, _ in reversed(items)]
+    shares = [share for _, _, share in reversed(items)]
+    bar_colors = list(reversed(colors))
+
+    style.style_axes(ax, grid_axis="x")
+    style.set_title(ax, "Gasto por categoría")
+
+    bars = ax.barh(names, amounts, color=bar_colors, height=0.62)
+
+    largest = max(amounts)
+    ax.set_xlim(0, largest * 1.32)
+    ax.xaxis.set_visible(False)
+    ax.spines["bottom"].set_visible(False)
+    ax.tick_params(axis="y", colors=style.color("TEXT"), labelsize=10)
+    ax.grid(False)
+
+    for bar, amount, share in zip(bars, amounts, shares):
+        ax.text(
+            bar.get_width() + largest * 0.02, bar.get_y() + bar.get_height() / 2,
+            f"{amount:,.2f} €  ·  {share:.0f}%".replace(",", " "),
+            va="center", fontsize=9, color=style.color("TEXT_MUTED"),
         )
-        ax1.set_title("Gastos por categoría", fontweight="bold")
-        ax1.set_xticks([])
-        ax1.set_yticks([])
 
-    # Gráfico 2: distribución de gastos
-    ax2 = figure.add_subplot(grid[0, 1])
 
-    if categories and sum(amounts) > 0:
+def _monthly(ax, series):
 
-        ax2.pie(
-            amounts,
-            labels=categories,
-            autopct="%1.1f%%",
-            startangle=90
-        )
+    if not has_activity(series):
+        style.show_empty(ax, "Ingresos y gastos por mes", "Todavía no hay movimientos")
+        return
 
-        ax2.set_title("Distribución de gastos", fontweight="bold")
+    style.style_axes(ax, grid_axis="y")
+    style.set_title(ax, f"Ingresos y gastos de los últimos {len(series)} meses")
 
-    else:
-        ax2.text(
-            0.5, 0.5,
-            "No hay gastos para representar",
-            ha="center",
-            va="center"
-        )
-        ax2.set_title("Distribución de gastos", fontweight="bold")
-        ax2.set_xticks([])
-        ax2.set_yticks([])
+    positions = range(len(series))
+    width = 0.38
 
-    # Gráfico 3: comparación entre ingresos y gastos
-    ax3 = figure.add_subplot(grid[1, :])
+    ax.bar([p - width / 2 for p in positions], [m["income"] for m in series],
+           width, label="Ingresos", color=style.color("INCOME"))
+    ax.bar([p + width / 2 for p in positions], [m["expenses"] for m in series],
+           width, label="Gastos", color=style.color("EXPENSE"))
 
-    labels = ["Ingresos", "Gastos"]
-    values = [total_income, total_expenses]
+    ax.set_xticks(list(positions))
+    ax.set_xticklabels([short_month(m["month"]) for m in series])
+    ax.set_ylabel("Importe (€)")
 
-    ax3.bar(labels, values)
-
-    ax3.set_title("Comparación entre ingresos y gastos", fontweight="bold")
-    ax3.set_ylabel("Importe (€)")
-
-    # Integrar Matplotlib dentro de Tkinter
-    canvas = FigureCanvasTkAgg(figure, master=window)
-    canvas.draw()
-
-    canvas.get_tk_widget().pack(
-        fill="both",
-        expand=True,
-        padx=15,
-        pady=(0, 15)
-    )
+    style.place_legend_above(ax, ncol=2)

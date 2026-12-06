@@ -16,6 +16,20 @@ class Navigator:
     def names(self):
         return list(self._views)
 
+    def views(self):
+        return list(self._views.values())
+
+    def refresh_current(self):
+        """Recarga la vista visible (por ejemplo, tras cambiar el tema)."""
+
+        if self._current is None:
+            return
+
+        refresh = getattr(self._views[self._current], "refresh", None)
+
+        if callable(refresh):
+            refresh()
+
     def current(self):
         """Nombre de la vista visible (None si todavía no se mostró ninguna)."""
         return self._current

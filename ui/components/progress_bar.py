@@ -1,7 +1,12 @@
 import customtkinter as ctk
 
 from theme import typography
-from ui.components.logic import progress_fraction, status_color_name, status_text
+from ui.components.logic import (
+    progress_fraction,
+    status_color_name,
+    status_text,
+    status_text_color_name,
+)
 from ui.components.style import font, pair
 
 
@@ -54,5 +59,8 @@ class BudgetProgress(ctk.CTkFrame):
         self._bar.configure(progress_color=color)
         self._bar.set(progress_fraction(percent))
 
-        self._status.configure(text=status_text(status), text_color=color)
+        self._status.configure(
+            text=status_text(status),
+            text_color=pair(status_text_color_name(status)),
+        )
         self._detail.configure(text=detail)

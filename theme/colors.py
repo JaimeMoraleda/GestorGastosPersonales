@@ -21,9 +21,10 @@ TEXT_ON_DARK_MUTED = "#C5D3E8"  # texto secundario sobre la cabecera oscura
 
 # --- Colores de acento
 PRIMARY = "#315DA8"          # azul principal
-SUCCESS = "#16865B"          # verde: ingresos, presupuesto en orden
-DANGER = "#D94B4B"           # rojo: gastos, presupuesto excedido
-WARNING = "#E09B32"          # ámbar: aviso al acercarse al límite
+SUCCESS = "#157A53"          # verde: ingresos, presupuesto en orden
+DANGER = "#C93C3C"           # rojo: gastos, presupuesto excedido
+WARNING = "#E09B32"          # ámbar: barras y relleno (aviso al acercarse al límite)
+WARNING_TEXT = "#8F5F00"     # ámbar oscuro: texto de aviso (el de arriba no tiene contraste)
 BUTTON_NEUTRAL = "#E3E8F0"   # botones secundarios
 
 # --- Gráficos

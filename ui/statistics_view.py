@@ -87,6 +87,10 @@ class StatisticsView(ctk.CTkFrame):
     def _on_month_changed(self, month=None):
         self.refresh()
 
+    def apply_theme(self):
+        """Reaplica los colores de la tabla tras cambiar de tema."""
+        configure_delta_tags(self.table)
+
     def refresh(self):
         """Recalcula la comparación con los meses seleccionados."""
 

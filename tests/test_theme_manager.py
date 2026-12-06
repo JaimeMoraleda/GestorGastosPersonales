@@ -70,6 +70,25 @@ class PaletteTests(unittest.TestCase):
                     contrast(palettes.DARK[name], palettes.DARK["SURFACE"]), 4.5)
 
 
+
+
+class AccentReadabilityTests(unittest.TestCase):
+
+    def test_status_colors_are_readable_as_text_in_both_modes(self):
+        for mode, palette in (("light", palettes.LIGHT), ("dark", palettes.DARK)):
+            for name in ("SUCCESS", "DANGER", "WARNING_TEXT", "PRIMARY"):
+                with self.subTest(mode=mode, color=name):
+                    self.assertGreaterEqual(
+                        contrast(palette[name], palette["SURFACE"]), 4.5)
+
+    def test_button_text_is_readable_on_every_accent(self):
+        for mode, palette in (("light", palettes.LIGHT), ("dark", palettes.DARK)):
+            for name in ("PRIMARY", "SUCCESS", "DANGER"):
+                with self.subTest(mode=mode, accent=name):
+                    self.assertGreaterEqual(
+                        contrast(palette["TEXT_ON_ACCENT"], palette[name]), 4.5)
+
+
 class ThemeManagerTests(unittest.TestCase):
 
     def setUp(self):

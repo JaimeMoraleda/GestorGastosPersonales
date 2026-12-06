@@ -93,6 +93,19 @@ class NavigatorTests(unittest.TestCase):
         nav.show("plain")
         self.assertEqual(nav.current(), "plain")
 
+    def test_views_returns_every_view(self):
+        self.assertEqual(self.nav.views(), [self.home, self.movements])
+
+    def test_refresh_current_reloads_only_the_visible_view(self):
+        self.nav.refresh_current()          # sin vista visible: no hace nada
+        self.assertEqual(self.home.refreshed, 0)
+        self.nav.show("movements")
+        self.nav.refresh_current()
+        self.assertEqual(self.movements.refreshed, 2)
+        self.assertEqual(self.home.refreshed, 0)
+
+
+
     def test_names(self):
         self.assertEqual(self.nav.names(), ["home", "movements"])
 

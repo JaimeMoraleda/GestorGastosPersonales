@@ -44,3 +44,20 @@ class Sidebar(ctk.CTkFrame):
             button.configure(
                 fg_color=pair("SIDEBAR_HOVER") if name == key else "transparent"
             )
+
+    
+    def add_switch(self, text, command, initial=False):
+        """Interruptor fijo en la parte inferior (por ejemplo, modo oscuro)."""
+
+        switch = ctk.CTkSwitch(
+            self, text=text, command=command,
+            font=font(typography.LABEL),
+            text_color=pair("SIDEBAR_TEXT"),
+        )
+
+        if initial:
+            switch.select()
+
+        switch.pack(side="bottom", anchor="w", padx=22, pady=24)
+
+        return switch

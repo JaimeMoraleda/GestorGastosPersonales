@@ -160,6 +160,10 @@ class TransactionsView(ctk.CTkFrame):
         """La navegación lo llama cada vez que se muestra la pantalla."""
         self.load()
 
+    def apply_theme(self):
+        """Reaplica los colores de la tabla tras cambiar de tema."""
+        configure_transaction_tags(self.table)
+
     def load(self):
         """Recarga la tabla y las tarjetas. Devuelve False si falla."""
 

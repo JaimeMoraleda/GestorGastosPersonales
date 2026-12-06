@@ -237,6 +237,10 @@ class BudgetsView(ctk.CTkFrame):
         self.clear_form()
         self.refresh()
 
+    def apply_theme(self):
+        """Reaplica los colores de la tabla tras cambiar de tema."""
+        configure_status_tags(self.table)
+
     def refresh(self):
         """Recarga seguimiento, tabla y categorías del mes seleccionado."""
 
