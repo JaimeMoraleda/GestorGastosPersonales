@@ -4,6 +4,7 @@ import customtkinter as ctk
 
 from services.settings import get_theme_mode, set_theme_mode
 from ui.budgets_view import BudgetsView
+from ui.categories_view import CategoriesView
 from ui.charts_view import ChartsView
 from ui.components.sidebar import Sidebar
 from ui.components.style import apply_mode, pair
@@ -39,6 +40,8 @@ class MainWindow(ctk.CTk):
                  lambda: self.show_view("transactions")),
                 ("budgets", "Presupuestos",
                  lambda: self.show_view("budgets")),
+                 ("categories", "Categorías",
+                 lambda: self.show_view("categories")),
                 ("statistics", "Estadísticas",
                  lambda: self.show_view("statistics")),
                 ("charts", "Gráficos", lambda: self.show_view("charts")),
@@ -61,6 +64,7 @@ class MainWindow(ctk.CTk):
                 ),
                 "transactions": TransactionsView(self.content),
                 "budgets": BudgetsView(self.content),
+                "categories": CategoriesView(self.content),
                 "statistics": StatisticsView(self.content),
                 "charts": ChartsView(
                     self.content,
