@@ -6,6 +6,17 @@ from services import category_manager as cm
 from tests.base import DatabaseTestCase
 
 
+class CategoryTestCase(DatabaseTestCase):
+    """Parte de una tabla de categorías vacía (sin las de por defecto)."""
+
+    def setUp(self):
+        super().setUp()
+        connection = db.connect()
+        connection.execute("DELETE FROM categories")
+        connection.commit()
+        connection.close()
+
+
 def expense(category, amount, date="2026-03-05"):
     return db.add_transaction(date, "expense", category, "", amount)
 
@@ -18,7 +29,7 @@ def names(transaction_type=None, **kwargs):
     return [c["name"] for c in cm.list_categories(transaction_type, **kwargs)]
 
 
-class CreateTests(DatabaseTestCase):
+class CreateTests(CategoryTestCase):
 
     def test_create_and_list(self):
         category_id = cm.create_category("Ocio", "expense", "#4c78c9", "🎬")
@@ -85,7 +96,7 @@ class CreateTests(DatabaseTestCase):
         self.assertEqual(names("expense"), ["Álvaro", "ana", "Beta", "zeta"])
 
 
-class EnsureTests(DatabaseTestCase):
+class EnsureTests(CategoryTestCase):
 
     def test_creates_when_missing_and_reuses_when_present(self):
         first = cm.ensure_category("Ocio", "expense")
@@ -99,7 +110,7 @@ class EnsureTests(DatabaseTestCase):
         self.assertTrue(cm.find_category(cid)["active"])
 
 
-class EditTests(DatabaseTestCase):
+class EditTests(CategoryTestCase):
 
     def setUp(self):
         super().setUp()
@@ -172,7 +183,7 @@ class EditTests(DatabaseTestCase):
         self.assertEqual(db.get_transactions(), before)
 
 
-class ArchiveAndDeleteTests(DatabaseTestCase):
+class ArchiveAndDeleteTests(CategoryTestCase):
 
     def test_archive_hides_but_keeps_data(self):
         cid = cm.create_category("Ocio", "expense")
@@ -219,7 +230,7 @@ class ArchiveAndDeleteTests(DatabaseTestCase):
                     action(9999)
 
 
-class MergeTests(DatabaseTestCase):
+class MergeTests(CategoryTestCase):
 
     def setUp(self):
         super().setUp()
@@ -287,7 +298,7 @@ class MergeTests(DatabaseTestCase):
         self.assertIsNotNone(cm.find_category(self.a))
 
 
-class QueryTests(DatabaseTestCase):
+class QueryTests(CategoryTestCase):
 
     def test_usage_counts(self):
         cm.create_category("Ocio", "expense")

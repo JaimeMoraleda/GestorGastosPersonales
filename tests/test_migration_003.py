@@ -1,4 +1,5 @@
 import sqlite3
+from unittest.mock import patch
 
 from database import db, migrations
 from database.backup import list_backups
@@ -24,10 +25,15 @@ def downgrade_to_v2():
     connection.close()
 
 
-class CategoriesMigrationTests(DatabaseTestCase):
+def initialize_until_v3():
+    """Aplica solo hasta la migración 003 (las siguientes se prueban aparte)."""
+    only = [m for m in migrations.MIGRATIONS if m.VERSION <= 3]
 
-    def test_new_database_has_an_empty_categories_table(self):
-        self.assertEqual(rows(), [])
+    with patch.object(migrations, "MIGRATIONS", only):
+        db.initialize_database()
+
+
+class CategoriesMigrationTests(DatabaseTestCase):
 
     def test_existing_data_fills_the_table(self):
         db.add_transaction("2026-03-01", "income", "Salario", "", 1000)
@@ -38,7 +44,7 @@ class CategoriesMigrationTests(DatabaseTestCase):
         db.add_budget("Ocio", "2026-03", 50)
         downgrade_to_v2()
 
-        db.initialize_database()
+        initialize_until_v3()
 
         found = [(n, t) for n, t, *_ in rows()]
         self.assertEqual(found, [
@@ -50,7 +56,7 @@ class CategoriesMigrationTests(DatabaseTestCase):
         for i in range(5):
             db.add_transaction("2026-03-01", "expense", f"Cat{i}", "", 1)
         downgrade_to_v2()
-        db.initialize_database()
+        initialize_until_v3()
         colors = [c for _, t, c, _, _ in rows() if t == "expense"]
         self.assertEqual(len(set(colors)), 5)
         for color in colors:
@@ -59,7 +65,7 @@ class CategoriesMigrationTests(DatabaseTestCase):
     def test_all_seeded_categories_are_active_with_no_icon(self):
         db.add_transaction("2026-03-01", "expense", "Ocio", "", 1)
         downgrade_to_v2()
-        db.initialize_database()
+        initialize_until_v3()
         self.assertEqual([(r[3], r[4]) for r in rows()], [("", 1)])
 
     def test_transactions_and_budgets_are_untouched(self):
@@ -67,13 +73,13 @@ class CategoriesMigrationTests(DatabaseTestCase):
         db.add_budget("Ocio", "2026-03", 50)
         before = (db.get_transactions(), db.get_budgets())
         downgrade_to_v2()
-        db.initialize_database()
+        initialize_until_v3()
         self.assertEqual((db.get_transactions(), db.get_budgets()), before)
 
     def test_backup_is_created_before_migrating(self):
         db.add_transaction("2026-03-02", "expense", "Ocio", "", 10)
         downgrade_to_v2()
-        db.initialize_database()
+        initialize_until_v3()
         backups = [b.name for b in list_backups(db.DATABASE_PATH)]
         self.assertEqual(len(backups), 1)
         self.assertIn("antes_de_v3", backups[0])
@@ -81,21 +87,21 @@ class CategoriesMigrationTests(DatabaseTestCase):
     def test_running_again_changes_nothing(self):
         db.add_transaction("2026-03-02", "expense", "Ocio", "", 10)
         downgrade_to_v2()
-        db.initialize_database()
+        initialize_until_v3()
         first = rows()
-        db.initialize_database()
+        initialize_until_v3()
         self.assertEqual(rows(), first)
         self.assertEqual(len(list_backups(db.DATABASE_PATH)), 1)
 
     def test_names_are_unique_ignoring_case_per_type(self):
         connection = db.connect()
         connection.execute(
-            "INSERT INTO categories (name, type, color) VALUES ('Ocio', 'expense', '#000000')")
+            "INSERT INTO categories (name, type, color) VALUES ('Zeta', 'expense', '#000000')")
         with self.assertRaises(sqlite3.IntegrityError):
             connection.execute(
-                "INSERT INTO categories (name, type, color) VALUES ('ocio', 'expense', '#000000')")
+                "INSERT INTO categories (name, type, color) VALUES ('zeta', 'expense', '#000000')")
         connection.execute(                       # otro tipo: permitido
-            "INSERT INTO categories (name, type, color) VALUES ('ocio', 'income', '#000000')")
+            "INSERT INTO categories (name, type, color) VALUES ('zeta', 'income', '#000000')")
         connection.close()
 
     def test_type_is_restricted(self):

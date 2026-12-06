@@ -2,13 +2,14 @@
 """Sistema de migraciones del esquema de SQLite."""
 
 from database.backup import create_backup
-from database.migrations import migration_001, migration_002, migration_003
+from database.migrations import migration_001, migration_002, migration_003, migration_004
 
 
 MIGRATIONS = [
     migration_001,
     migration_002,
     migration_003,
+    migration_004,
 ]
 
 

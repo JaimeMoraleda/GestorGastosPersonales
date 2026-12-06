@@ -7,6 +7,7 @@ from database.db import (
     update_transaction,
 )
 from services.categories import resolve_category
+from services.category_manager import ensure_category
 from services.validators import (
     clean_description,
     parse_amount,
@@ -28,6 +29,20 @@ def _validate_transaction(
     transaction_date = parse_date(transaction_date)
 
     return transaction_type, category, description, amount, transaction_date
+
+
+def _register_category(category, transaction_type):
+    """Crea la categoría si es nueva (o la restaura si estaba archivada).
+
+    Se hace después de guardar el movimiento: si algo fallara aquí, el
+    movimiento ya está a salvo y las categorías que se usan en movimientos
+    aparecen siempre en las listas.
+    """
+
+    try:
+        ensure_category(category, transaction_type)
+    except Exception:
+        pass
 
 
 def register_transaction(
@@ -52,13 +67,17 @@ def register_transaction(
         transaction_type, category, description, amount, transaction_date
     )
 
-    return add_transaction(
+    transaction_id = add_transaction(
         transaction_date,
         transaction_type,
         category,
         description,
         amount
     )
+
+    _register_category(category, transaction_type)
+
+    return transaction_id
 
 
 def edit_transaction(
@@ -94,6 +113,9 @@ def edit_transaction(
 
     if updated_rows == 0:
         raise ValueError("No se ha encontrado el movimiento que quieres editar.")
+
+    
+    _register_category(category, transaction_type)
 
 
 
