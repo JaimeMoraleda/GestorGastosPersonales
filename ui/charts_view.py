@@ -3,6 +3,7 @@
 import customtkinter as ctk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
+from services.category_colors import get_color_maps
 from services.statistics import get_monthly_series, get_overview_data
 from theme import typography
 from ui.components.empty_state import EmptyState
@@ -65,7 +66,10 @@ class ChartsView(ctk.CTkFrame):
             ).pack(expand=True)
             return
 
-        figure = build_overview_figure(data, get_monthly_series(months=12))
+        figure = build_overview_figure(
+            data, get_monthly_series(months=12),
+            category_colors=get_color_maps()["expense"],
+        )
 
         self._canvas = FigureCanvasTkAgg(figure, master=self._card)
         self._canvas.draw()

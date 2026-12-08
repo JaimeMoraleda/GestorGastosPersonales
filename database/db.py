@@ -343,6 +343,26 @@ def get_budget_categories():
         connection.close()
 
 
+def get_category_colors():
+    """Devuelve (tipo, nombre, color) de todas las categorías de la tabla
+    `categories`. Si la tabla no existe todavía, devuelve una lista vacía."""
+
+    connection = connect()
+
+    try:
+        cursor = connection.cursor()
+
+        try:
+            cursor.execute("SELECT type, name, color FROM categories")
+        except sqlite3.OperationalError:
+            return []
+
+        return cursor.fetchall()
+
+    finally:
+        connection.close()
+
+
 # --------------------------------------------------
 # INFORMES Y ESTADÍSTICAS
 # --------------------------------------------------

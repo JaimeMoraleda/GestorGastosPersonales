@@ -8,7 +8,9 @@ from services.statistics import (
 from tests.base import DatabaseTestCase
 from theme import chart_palette, theme_manager
 from visualization import chart_data as cd
-from visualization.charts import build_overview_figure
+from theme import palettes
+from theme.color_utils import contrast_ratio
+from visualization.charts import MAX_GROUPS, _group_colors, build_overview_figure
 from visualization.stats_charts import build_comparison_figure
 
 
@@ -92,6 +94,77 @@ class ChartPaletteTests(unittest.TestCase):
         colors = chart_palette.get_series(10)
         self.assertEqual(len(colors), 10)
         self.assertEqual(colors[8], colors[0])
+
+
+
+class GroupColorTests(unittest.TestCase):
+
+    def tearDown(self):
+        theme_manager.set_mode("light")
+
+    def test_stored_colors_are_used(self):
+        groups = [("Ocio", 10.0), ("Salud", 5.0)]
+        colors = _group_colors(groups, False, {"ocio": "#4C78C9", "salud": "#8A6BC0"})
+        self.assertEqual(colors, ["#4C78C9", "#8A6BC0"])
+
+    def test_rest_gets_a_neutral_color_not_a_category_one(self):
+        groups = [("A", 10.0), ("B", 5.0), ("Resto", 1.0)]
+        colors = _group_colors(groups, True, {"resto": "#FF0000"})
+        self.assertNotEqual(colors[2], "#FF0000")
+        self.assertEqual(colors[2], theme_manager.get_color("CHART_REFERENCE"))
+
+    def test_a_real_category_called_resto_is_colored_normally(self):
+        groups = [("Resto", 10.0), ("Salud", 5.0)]
+        colors = _group_colors(groups, False, {"resto": "#4C78C9"})
+        self.assertEqual(colors[0], "#4C78C9")
+
+    def test_every_color_is_visible_in_both_modes(self):
+        groups = [(f"Cat {i}", 10.0 - i) for i in range(5)]
+        stored = {"cat 0": "#FFFF00", "cat 1": "#101010", "cat 2": "#E0A030"}
+        for mode in ("light", "dark"):
+            theme_manager.set_mode(mode)
+            surface = palettes.DARK["SURFACE"] if mode == "dark" else palettes.LIGHT["SURFACE"]
+            for color in _group_colors(groups, False, stored):
+                with self.subTest(mode=mode, color=color):
+                    self.assertGreaterEqual(contrast_ratio(color, surface), 3.0)
+
+    def test_same_category_same_color_across_charts(self):
+        stored = {"ocio": "#4C78C9"}
+        first = _group_colors([("Ocio", 9.0), ("X", 1.0)], False, stored)[0]
+        second = _group_colors([("Y", 9.0), ("Ocio", 1.0)], False, stored)[1]
+        self.assertEqual(first, second)
+
+
+class OverviewWithColorsTests(DatabaseTestCase):
+
+    def tearDown(self):
+        theme_manager.set_mode("light")
+        super().tearDown()
+
+    def test_builds_with_custom_colors_and_with_more_than_max_groups(self):
+        register_transaction("income", "Salario", "", 3000, "2026-03-01")
+        for i in range(MAX_GROUPS + 3):
+            register_transaction("expense", f"Gasto {i}", "", 10 + i, "2026-03-10")
+        stored = {"gasto 0": "#FFFF00", "gasto 1": "not-a-color", "gasto 2": ""}
+        for mode in ("light", "dark"):
+            with self.subTest(mode=mode):
+                theme_manager.set_mode(mode)
+                figure = build_overview_figure(
+                    get_overview_data(), get_monthly_series("2026-03", 12),
+                    category_colors=stored)
+                self.assertEqual(len(figure.axes), 3)
+
+    def test_aggregate_is_called_resto_so_it_never_clashes_with_otros(self):
+        register_transaction("expense", "Otros", "", 500, "2026-03-10")
+        for i in range(MAX_GROUPS + 2):
+            register_transaction("expense", f"Gasto {i}", "", 10 + i, "2026-03-10")
+        figure = build_overview_figure(
+            get_overview_data(), get_monthly_series("2026-03", 12))
+        labels = [t.get_text() for t in figure.axes[1].get_yticklabels()]
+        self.assertIn("Resto", labels)
+        self.assertEqual(labels.count("Otros"), 1)      # solo la categoría real
+
+
 
 
 class FigureTests(DatabaseTestCase):

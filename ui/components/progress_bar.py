@@ -14,11 +14,18 @@ class BudgetProgress(ctk.CTkFrame):
     """Barra de progreso con título, estado y detalle (para presupuestos
     y, más adelante, objetivos de ahorro)."""
 
-    def __init__(self, master, title=""):
+    def __init__(self, master, title="", marker=None):
         super().__init__(master, fg_color="transparent")
 
         top = ctk.CTkFrame(self, fg_color="transparent")
         top.pack(fill="x")
+
+        # Punto con el color de la categoría; `marker` es (claro, oscuro)
+        if marker is not None:
+            ctk.CTkLabel(
+                top, text="●", font=font(typography.BODY_BOLD),
+                text_color=marker,
+            ).pack(side="left", padx=(0, 6))
 
         self._title = ctk.CTkLabel(
             top, text=title,

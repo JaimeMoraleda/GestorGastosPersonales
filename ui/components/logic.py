@@ -1,6 +1,6 @@
 """Lógica de presentación sin Tkinter (se puede probar sin abrir ventanas)."""
 
-from math import isnan
+from math import isnan, sqrt
 
 STATUS_COLORS = {
     "ok": "SUCCESS",
@@ -71,3 +71,23 @@ def budget_detail(item):
         f"{spent} de {limit}  ·  "
         f"quedan {format_amount(item['remaining'])}  ({percent})"
     )
+
+
+
+def circle_spans(size):
+    """Filas (y, x_inicio, x_fin) que dibujan un círculo relleno en un
+    cuadrado de `size` píxeles (x_fin no incluido)."""
+
+    radius = size / 2
+    spans = []
+
+    for y in range(size):
+        offset = y + 0.5 - radius
+        half = sqrt(max(0.0, radius * radius - offset * offset))
+        start = max(0, round(radius - half))
+        end = min(size, round(radius + half))
+
+        if end > start:
+            spans.append((y, start, end))
+
+    return spans

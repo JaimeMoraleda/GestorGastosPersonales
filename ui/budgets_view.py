@@ -14,6 +14,7 @@ from services.budget_manager import (
     remove_budget,
 )
 from services.categories import get_categories
+from services.category_colors import get_color_maps, stored_color
 from services.validators import (
     current_month,
     month_label,
@@ -21,6 +22,8 @@ from services.validators import (
     shift_month,
 )
 from theme import typography
+from theme.category_colors import category_color, category_color_pair
+from ui.components.color_dots import DotImages
 from ui.components.empty_state import EmptyState
 from ui.components.logic import budget_detail, status_text
 from ui.components.month_selector import MonthSelector
@@ -40,6 +43,8 @@ class BudgetsView(ctk.CTkFrame):
 
         self.frame = self
         self.selected_budget_id = None
+        self._color_map = {}
+        self._dots = DotImages()
 
         apply_table_style()
 
@@ -126,7 +131,14 @@ class BudgetsView(ctk.CTkFrame):
             ).pack(fill="x")
 
         for item in summary["items"]:
-            bar = BudgetProgress(self._rows, item["category"])
+            bar = BudgetProgress(
+                self._rows, item["category"],
+                marker=category_color_pair(
+                    item["category"], stored_color(self._color_map, item["category"])
+                ),
+            )
+
+
             bar.pack(fill="x", padx=8, pady=(10, 2))
             bar.update_progress(
                 item["percent"], item["status"], detail=budget_detail(item)
@@ -195,13 +207,16 @@ class BudgetsView(ctk.CTkFrame):
         table_box = ctk.CTkFrame(tab, fg_color="transparent")
         table_box.pack(fill="both", expand=True)
 
-        columns = ("category", "budget", "spent", "left", "status")
+        columns = ("budget", "spent", "left", "status")
         self.table = ttk.Treeview(
-            table_box, columns=columns, show="headings", selectmode="browse"
+            table_box, columns=columns, show="tree headings", selectmode="browse"
         )
 
+        # La categoría va en la primera columna (#0) para mostrar su punto de color
+        self.table.heading("#0", text="Categoría")
+        self.table.column("#0", width=190, anchor="w", stretch=False)
+
         for key, title, width, anchor in (
-            ("category", "Categoría", 190, "w"),
             ("budget", "Presupuesto", 110, "e"),
             ("spent", "Gastado", 110, "e"),
             ("left", "Restante / exceso", 150, "e"),
@@ -252,6 +267,7 @@ class BudgetsView(ctk.CTkFrame):
             self.category_box.configure(values=get_categories(EXPENSE))
 
             summary = get_budget_summary(month)
+            self._color_map = get_color_maps()["expense"]
 
             self._render_tracking(summary)
 
@@ -259,10 +275,14 @@ class BudgetsView(ctk.CTkFrame):
                 self.table.delete(row)
 
             for item in summary["items"]:
+                dot = self._dots.get(category_color(
+                    item["category"], stored_color(self._color_map, item["category"])
+                ))
+
                 self.table.insert(
                     "", "end", iid=str(item["id"]),
+                    text=item["category"], image=dot,
                     values=(
-                        item["category"],
                         f"{item['budget']:.2f} €",
                         f"{item['spent']:.2f} €",
                         remaining_text(item),

@@ -5,10 +5,13 @@ from tkinter import messagebox, ttk
 import customtkinter as ctk
 
 from constants import EXPENSE, INCOME
+from services.category_colors import get_color_maps, stored_color
 from services.expense_manager import find_transaction, remove_transaction
 from services.statistics import summarize_transactions
 from services.transaction_filters import filter_transactions
 from theme import typography
+from theme.category_colors import category_color
+from ui.components.color_dots import DotImages
 from ui.components.empty_state import EmptyState
 from ui.components.style import font, pair
 from ui.components.summary_card import SummaryCard
@@ -36,6 +39,7 @@ class TransactionsView(ctk.CTkFrame):
 
         self.filters = None      # últimos filtros aplicados (None = ninguno)
         self._sort = None        # (columna, descendente) o None = orden por defecto
+        self._dots = DotImages()
 
         apply_table_style()
 
@@ -101,16 +105,27 @@ class TransactionsView(ctk.CTkFrame):
         self._table_box = ctk.CTkFrame(parent, fg_color="transparent")
         self._table_box.pack(fill="both", expand=True, padx=10, pady=10)
 
+                # La categoría va en la primera columna (#0) para mostrar su punto de color
+        data_columns = tuple(c for c in COLUMN_TITLES if c != "category")
+
         self.table = ttk.Treeview(
-            self._table_box, columns=tuple(COLUMN_TITLES),
-            show="headings", selectmode="browse",
+            self._table_box, columns=data_columns,
+            displaycolumns=("date", "type", "description", "amount", "id"),
+            show="tree headings", selectmode="browse",
         )
+
+        self.table.heading(
+            "#0", text=COLUMN_TITLES["category"],
+            command=lambda: self.sort_by("category"),
+        )
+        self.table.column("#0", width=190, anchor="w", stretch=False)
 
         for column, width, anchor in (
             ("id", 55, "center"), ("date", 110, "center"),
-            ("type", 95, "center"), ("category", 150, "w"),
+            ("type", 95, "center"),
             ("description", 260, "w"), ("amount", 110, "e"),
         ):
+            
             self.table.heading(
                 column, text=COLUMN_TITLES[column],
                 command=lambda c=column: self.sort_by(c),
@@ -186,10 +201,21 @@ class TransactionsView(ctk.CTkFrame):
         for row in self.table.get_children():
             self.table.delete(row)
 
+        color_maps = get_color_maps()
+
         for transaction in transactions:
             values, tag = transaction_row(transaction)
+            category = values[3]
+
+            dot = self._dots.get(category_color(
+                category,
+                stored_color(color_maps.get(transaction[2], {}), category),
+            ))
+
             self.table.insert(
-                "", "end", iid=str(transaction[0]), values=values, tags=(tag,)
+                "", "end", iid=str(transaction[0]),
+                text=category, image=dot,
+                values=values[:3] + values[4:], tags=(tag,),
             )
 
         totals = summarize_transactions(transactions)
@@ -237,7 +263,8 @@ class TransactionsView(ctk.CTkFrame):
         self._sort = next_sort(self._sort, column)
 
         for name in COLUMN_TITLES:
-            self.table.heading(name, text=heading_text(name, self._sort))
+            heading_id = "#0" if name == "category" else name
+            self.table.heading(heading_id, text=heading_text(name, self._sort))
 
         self.load()
 

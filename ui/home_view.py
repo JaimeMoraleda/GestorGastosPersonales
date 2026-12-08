@@ -3,9 +3,11 @@
 import customtkinter as ctk
 
 from services.budget_manager import get_budget_summary
+from services.category_colors import get_color_maps, stored_color
 from services.statistics import get_monthly_summary
 from services.validators import current_month, month_label
 from theme import typography
+from theme.category_colors import category_color_pair
 from ui.components.empty_state import EmptyState
 from ui.components.logic import budget_detail
 from ui.components.progress_bar import BudgetProgress
@@ -99,8 +101,15 @@ class HomeView(ctk.CTkFrame):
             ).pack(fill="x")
             return
 
+        color_map = get_color_maps()["expense"]
+
         for item in budgets:
-            bar = BudgetProgress(self._budget_rows, item["category"])
+            bar = BudgetProgress(
+                self._budget_rows, item["category"],
+                marker=category_color_pair(
+                    item["category"], stored_color(color_map, item["category"])
+                ),
+            )
             bar.pack(fill="x", pady=(10, 2))
             bar.update_progress(
                 item["percent"], item["status"], detail=budget_detail(item)
