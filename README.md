@@ -17,6 +17,11 @@ Aplicación de escritorio desarrollada en Python para gestionar ingresos y gasto
 - Aviso inmediato al registrar o editar un gasto que afecta a un presupuesto.
 - Selector de mes para consultar cualquier periodo.
 
+### Categorías
+- Categorías propias: crear, editar, archivar, fusionar y eliminar.
+- Las listas de categorías se leen de la base de datos, y una categoría nueva se crea al usarla en un movimiento.
+- Cada categoría tiene un color, que se muestra en las tablas, las barras de presupuesto y los gráficos. Se ajusta automáticamente para verse bien en modo claro y oscuro, aunque el usuario elija un color muy claro u oscuro.
+
 ### Estadísticas y gráficos
 - Comparación de dos meses cualesquiera: ingresos, gastos, ahorro, tasa de ahorro y gasto por categoría, con un resumen en texto.
 - Evolución de los últimos 12 meses.
@@ -49,12 +54,15 @@ GestorGastosPersonales/
 │
 ├── database/               # Acceso a SQLite
 │   ├── db.py                   # Consultas
+│   ├── category_db.py          # Consultas de categorías
 │   ├── backup.py               # Copias de seguridad
 │   └── migrations/             # Evolución del esquema (migration_001, 002...)
 │
 ├── services/               # Lógica de negocio (única capa que usa database/)
 │   ├── validators.py           # Validación y normalización de datos
 │   ├── categories.py           # Categorías
+│   ├── category_manager.py     # Crear, editar, archivar, fusionar y eliminar categorías
+│   ├── category_colors.py      # Colores de las categorías (lectura)
 │   ├── expense_manager.py      # Alta, edición y eliminación de movimientos
 │   ├── budget_manager.py       # Presupuestos y seguimiento
 │   ├── statistics.py           # Resúmenes y comparación mensual
@@ -69,13 +77,15 @@ GestorGastosPersonales/
 │   ├── budgets_view.py         # Presupuestos
 │   ├── statistics_view.py      # Estadísticas
 │   ├── charts_view.py          # Gráficos
+│   ├── categories_view.py      # Categorías
+│   ├── category_logic.py       # Lógica de presentación de categorías
 │   ├── filters_panel.py        # Barra de filtros
 │   ├── view_logic.py           # Lógica de presentación (sin Tkinter)
 │   ├── dialogs/                # Formularios modales
 │   └── components/             # Piezas reutilizables (tarjetas, barras, selector de mes...)
 │
 ├── visualization/          # Gráficos con Matplotlib
-├── theme/                  # Colores (claro y oscuro) y tipografías
+├── theme/                  # Colores (claro y oscuro), tipografías y colores de categorías
 ├── utils/                  # Herramientas compartidas (importes)
 ├── tests/                  # Pruebas automatizadas (unittest)
 ├── data/                   # Base de datos, copias y preferencias (no se sube a Git)
@@ -99,6 +109,7 @@ La aplicación usa SQLite en un archivo local (`data/expenses.db`), que se crea 
 
 - **Movimientos (`transactions`):** identificador, fecha, tipo (ingreso o gasto), categoría, descripción e importe.
 - **Presupuestos (`budgets`):** identificador, categoría, mes e importe. Solo puede haber uno por categoría y mes.
+- **Categorías (`categories`):** identificador, nombre, tipo (ingreso o gasto), color, icono y estado (activa o archivada).
 - **Importes en céntimos:** se guardan como números enteros (1234 = 12,34 €), de modo que las sumas son exactas.
 - **Migraciones:** la versión del esquema se guarda en la propia base de datos y cada cambio estructural es una migración numerada. Conservan los datos existentes y se ejecutan dentro de una transacción: si una falla, se deshace por completo.
 - **Copias de seguridad:** antes de aplicar migraciones sobre una base de datos con datos, se crea una copia en `data/backups/`.
@@ -149,7 +160,7 @@ El proyecto incluye pruebas de la lógica de negocio, la base de datos y sus mig
 
 - [x] **Fase 0. Base técnica:** migraciones con copia de seguridad, importes en céntimos, módulo de tema, arquitectura por capas y pruebas de arquitectura.
 - [x] **Fase 1. Diseño y navegación:** barra lateral, pantallas, selector de mes, estados vacíos, tablas ordenables, gráficos rediseñados y modo oscuro.
-- [ ] **Fase 2. Categorías personalizadas:** crear, renombrar y fusionar, con colores e iconos.
+- [x] **Fase 2. Categorías personalizadas:** crear, editar, archivar, fusionar y eliminar, con color por categoría.
 - [ ] **Fase 3. Gastos recurrentes** y panel de próximos pagos.
 - [ ] **Fase 4. Objetivos de ahorro.**
 - [ ] **Fase 5. Pantalla de inicio completa** (dashboard) con últimos movimientos y próximos pagos.
