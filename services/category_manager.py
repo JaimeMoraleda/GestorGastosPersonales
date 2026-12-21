@@ -281,8 +281,9 @@ def delete_category(category_id):
 
     row = _require(category_id)
     transactions, budgets = category_db.count_usage(row[2], row[1])
+    recurring = category_db.count_recurring(row[2], row[1])
 
-    if transactions or budgets:
+    if transactions or budgets or recurring:
         parts = []
 
         if transactions:
@@ -290,6 +291,9 @@ def delete_category(category_id):
 
         if budgets:
             parts.append(f"{budgets} presupuesto(s)")
+
+        if recurring:
+            parts.append(f"{recurring} movimiento(s) recurrente(s)")
 
         raise ValueError(
             f"«{row[1]}» se usa en {' y '.join(parts)}. "

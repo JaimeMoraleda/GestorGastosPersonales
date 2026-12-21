@@ -2,7 +2,7 @@
 """Sistema de migraciones del esquema de SQLite."""
 
 from database.backup import create_backup
-from database.migrations import migration_001, migration_002, migration_003, migration_004
+from database.migrations import migration_001, migration_002, migration_003, migration_004, migration_005
 
 
 MIGRATIONS = [
@@ -10,6 +10,7 @@ MIGRATIONS = [
     migration_002,
     migration_003,
     migration_004,
+    migration_005,
 ]
 
 
@@ -81,7 +82,7 @@ def run_migrations(connection, database_path):
         connection.commit()
         create_backup(
             database_path,
-            f"antes_de_v{pending[-1].VERSION}"
+            f"antes_de_v{pending[0].VERSION}"
         )
 
     for migration in pending:

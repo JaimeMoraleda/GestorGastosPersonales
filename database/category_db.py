@@ -1,14 +1,31 @@
 """Acceso a la tabla ``categories`` (nivel bajo, sin reglas de negocio).
 
-Los movimientos y presupuestos guardan el nombre de la categoría como texto,
-así que renombrar o fusionar también actualiza esas tablas. Cada operación
-que toca varias tablas se hace en una sola transacción: o se aplica entera
-o no se aplica.
+Los movimientos, presupuestos y movimientos recurrentes guardan el nombre de
+la categoría como texto, así que renombrar o fusionar también actualiza esas
+tablas. Cada operación que toca varias tablas se hace en una sola
+transacción: o se aplica entera o no se aplica.
+
+Los nombres se comparan sin distinguir mayúsculas con ``casefold`` de Python
+(una función registrada en SQLite). El ordenamiento NOCASE de SQLite solo
+entiende ASCII: no veía «EDUCACIÓN» como «Educación».
 """
 
 from database import db
 
 COLUMNS = "id, name, type, color, icon, is_active"
+
+
+def _fold(value):
+    return value.casefold() if isinstance(value, str) else value
+
+
+def _connect():
+    """Conexión con la función `casefold(texto)` disponible en las consultas."""
+
+    connection = db.connect()
+    connection.create_function("casefold", 1, _fold, deterministic=True)
+
+    return connection
 
 
 def get_all(transaction_type=None, include_inactive=False):
@@ -26,7 +43,7 @@ def get_all(transaction_type=None, include_inactive=False):
 
     query += " ORDER BY id ASC"
 
-    connection = db.connect()
+    connection = _connect()
 
     try:
         return connection.execute(query, parameters).fetchall()
@@ -35,7 +52,7 @@ def get_all(transaction_type=None, include_inactive=False):
 
 
 def get_by_id(category_id):
-    connection = db.connect()
+    connection = _connect()
 
     try:
         return connection.execute(
@@ -46,7 +63,7 @@ def get_by_id(category_id):
 
 
 def insert(name, category_type, color, icon):
-    connection = db.connect()
+    connection = _connect()
 
     try:
         cursor = connection.execute(
@@ -60,7 +77,7 @@ def insert(name, category_type, color, icon):
 
 
 def set_active(category_id, active):
-    connection = db.connect()
+    connection = _connect()
 
     try:
         cursor = connection.execute(
@@ -74,7 +91,7 @@ def set_active(category_id, active):
 
 
 def delete(category_id):
-    connection = db.connect()
+    connection = _connect()
 
     try:
         cursor = connection.execute(
@@ -89,24 +106,40 @@ def delete(category_id):
 def count_usage(category_type, name):
     """(movimientos, presupuestos) que usan esta categoría."""
 
-    connection = db.connect()
+    connection = _connect()
 
     try:
         transactions = connection.execute(
             "SELECT COUNT(*) FROM transactions "
-            "WHERE type = ? AND category = ? COLLATE NOCASE",
-            (category_type, name),
+            "WHERE type = ? AND casefold(category) = ?",
+            (category_type, _fold(name)),
         ).fetchone()[0]
 
         budgets = 0
 
         if category_type == "expense":
             budgets = connection.execute(
-                "SELECT COUNT(*) FROM budgets WHERE category = ? COLLATE NOCASE",
-                (name,),
+                "SELECT COUNT(*) FROM budgets WHERE casefold(category) = ?",
+                (_fold(name),),
             ).fetchone()[0]
 
         return transactions, budgets
+
+    finally:
+        connection.close()
+
+
+def count_recurring(category_type, name):
+    """Movimientos recurrentes (reglas) que usan esta categoría."""
+
+    connection = _connect()
+
+    try:
+        return connection.execute(
+            "SELECT COUNT(*) FROM recurring_rules "
+            "WHERE type = ? AND casefold(category) = ?",
+            (category_type, _fold(name)),
+        ).fetchone()[0]
 
     finally:
         connection.close()
@@ -119,7 +152,7 @@ def update(category_id, name, color, icon):
     Devuelve False si la categoría no existe.
     """
 
-    connection = db.connect()
+    connection = _connect()
 
     try:
         row = connection.execute(
@@ -139,15 +172,21 @@ def update(category_id, name, color, icon):
         if name != old_name:
             connection.execute(
                 "UPDATE transactions SET category = ? "
-                "WHERE type = ? AND category = ? COLLATE NOCASE",
-                (name, category_type, old_name),
+                "WHERE type = ? AND casefold(category) = ?",
+                (name, category_type, _fold(old_name)),
+            )
+
+            connection.execute(
+                "UPDATE recurring_rules SET category = ? "
+                "WHERE type = ? AND casefold(category) = ?",
+                (name, category_type, _fold(old_name)),
             )
 
             if category_type == "expense":
                 connection.execute(
                     "UPDATE budgets SET category = ? "
-                    "WHERE category = ? COLLATE NOCASE",
-                    (name, old_name),
+                    "WHERE casefold(category) = ?",
+                    (name, _fold(old_name)),
                 )
 
         connection.commit()
@@ -173,7 +212,7 @@ def merge(source_id, target_id):
     las dos categorías no existe.
     """
 
-    connection = db.connect()
+    connection = _connect()
 
     try:
         source = connection.execute(
@@ -191,9 +230,15 @@ def merge(source_id, target_id):
 
         moved = connection.execute(
             "UPDATE transactions SET category = ? "
-            "WHERE type = ? AND category = ? COLLATE NOCASE",
-            (target_name, category_type, source_name),
+            "WHERE type = ? AND casefold(category) = ?",
+            (target_name, category_type, _fold(source_name)),
         ).rowcount
+
+        connection.execute(
+            "UPDATE recurring_rules SET category = ? "
+            "WHERE type = ? AND casefold(category) = ?",
+            (target_name, category_type, _fold(source_name)),
+        )
 
         budgets_moved = 0
         budgets_summed = 0
@@ -202,16 +247,16 @@ def merge(source_id, target_id):
 
             source_budgets = connection.execute(
                 "SELECT id, month, amount_cents FROM budgets "
-                "WHERE category = ? COLLATE NOCASE",
-                (source_name,),
+                "WHERE casefold(category) = ?",
+                (_fold(source_name),),
             ).fetchall()
 
             for budget_id, month, cents in source_budgets:
 
                 existing = connection.execute(
                     "SELECT id FROM budgets "
-                    "WHERE category = ? COLLATE NOCASE AND month = ?",
-                    (target_name, month),
+                    "WHERE casefold(category) = ? AND month = ?",
+                    (_fold(target_name), month),
                 ).fetchone()
 
                 if existing:

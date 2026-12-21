@@ -80,7 +80,7 @@ def run_migrations(connection, database_path):
         connection.commit()
         create_backup(
             database_path,
-            f"antes_de_v{pending[-1].VERSION}"
+            f"antes_de_v{pending[0].VERSION}"
         )
 
     for migration in pending:
