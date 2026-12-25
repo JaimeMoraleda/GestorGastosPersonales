@@ -17,7 +17,7 @@ class ChartsView(ctk.CTkFrame):
         super().__init__(parent, fg_color="transparent")
 
         self.frame = self
-        self._canvas = None
+        self._chart_canvas = None
         self._on_open_transactions = on_open_transactions
 
         inner = ctk.CTkFrame(self, fg_color="transparent")
@@ -41,9 +41,9 @@ class ChartsView(ctk.CTkFrame):
 
     def _clear(self):
 
-        if self._canvas is not None:
-            self._canvas.get_tk_widget().destroy()
-            self._canvas = None
+        if self._chart_canvas is not None:
+            self._chart_canvas.get_tk_widget().destroy()
+            self._chart_canvas = None
 
         for child in self._card.winfo_children():
             child.destroy()
@@ -71,6 +71,6 @@ class ChartsView(ctk.CTkFrame):
             category_colors=get_color_maps()["expense"],
         )
 
-        self._canvas = FigureCanvasTkAgg(figure, master=self._card)
-        self._canvas.draw()
-        self._canvas.get_tk_widget().pack(fill="both", expand=True, padx=6, pady=6)
+        self._chart_canvas = FigureCanvasTkAgg(figure, master=self._card)
+        self._chart_canvas.draw()
+        self._chart_canvas.get_tk_widget().pack(fill="both", expand=True, padx=6, pady=6)

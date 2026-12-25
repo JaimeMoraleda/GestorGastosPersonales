@@ -258,11 +258,15 @@ def generate_due_transactions(today=None):
 
     Seguro de llamar muchas veces (por ejemplo, en cada arranque): una
     repetición ya tratada nunca vuelve a generarse. Devuelve
-    {"created": n, "skipped": n, "rules": n, "errors": [mensajes]}.
+    {"created": n, "skipped": n, "rules": n,
+     "details": [(nombre de la regla, movimientos creados)],
+     "errors": [mensajes]}.
     """
 
     today = today or date.today()
-    summary = {"created": 0, "skipped": 0, "rules": 0, "errors": []}
+    summary = {
+        "created": 0, "skipped": 0, "rules": 0, "details": [], "errors": [],
+    }
 
     for row in recurring_db.get_rules(include_inactive=False):
         rule_id, _, _, _, _, frequency, start, end, _ = row
@@ -289,11 +293,32 @@ def generate_due_transactions(today=None):
                 recurring_db.record_skipped(rule_id, [d.isoformat() for d in old])
                 summary["skipped"] += len(old)
 
+            created_here = 0
+
             for scheduled in pending:
                 if recurring_db.generate(rule_id, scheduled.isoformat()) is not None:
                     summary["created"] += 1
+                    created_here += 1
+
+            if created_here:
+                # nombre = descripción de la regla (o su categoría si no tiene)
+                summary["details"].append((row[3] or row[2], created_here))
 
         except Exception as error:   # una regla con problemas no bloquea las demás
             summary["errors"].append(f"Regla {rule_id}: {error}")
 
     return summary
+
+def safe_generate_due_transactions(today=None):
+    """Como `generate_due_transactions`, pero nunca lanza una excepción:
+    un problema aquí no puede impedir que la aplicación arranque. El error
+    se devuelve dentro del resumen."""
+
+    try:
+        return generate_due_transactions(today)
+
+    except Exception as error:
+        return {
+            "created": 0, "skipped": 0, "rules": 0, "details": [],
+            "errors": [f"No se han podido generar los movimientos recurrentes: {error}"],
+        }

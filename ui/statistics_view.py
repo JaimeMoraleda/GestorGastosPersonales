@@ -21,7 +21,7 @@ class StatisticsView(ctk.CTkFrame):
         super().__init__(parent, fg_color="transparent")
 
         self.frame = self
-        self._canvas = None
+        self._chart_canvas = None
 
         apply_table_style()
 
@@ -121,11 +121,11 @@ class StatisticsView(ctk.CTkFrame):
 
     def _draw_chart(self, comparison, series):
 
-        if self._canvas is not None:
-            self._canvas.get_tk_widget().destroy()
+        if self._chart_canvas is not None:
+            self._chart_canvas.get_tk_widget().destroy()
 
         figure = build_comparison_figure(comparison, series)
 
-        self._canvas = FigureCanvasTkAgg(figure, master=self._chart_frame)
-        self._canvas.draw()
-        self._canvas.get_tk_widget().pack(fill="both", expand=True)
+        self._chart_canvas = FigureCanvasTkAgg(figure, master=self._chart_frame)
+        self._chart_canvas.draw()
+        self._chart_canvas.get_tk_widget().pack(fill="both", expand=True)
